@@ -1,0 +1,35 @@
+{
+  "name": "minion-fx-leash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A leashed payout agent for the Aevum testnet: a PolicyVault contract enforces payee allowlist, spend caps, expiry and instant revocation on chain; a guardian can only pause.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:contracts": "forge test",
+    "evals": "tsx evals/run.ts",
+    "start": "tsx --env-file=.env src/server/main.ts",
+    "check": "tsx --env-file=.env src/cli/check.ts",
+    "deploy": "tsx --env-file=.env src/cli/deploy.ts",
+    "setup": "tsx --env-file=.env src/cli/setup.ts",
+    "guardian:pause": "tsx --env-file=.env src/cli/pause.ts",
+    "redteam": "tsx --env-file=.env src/cli/redteam.ts"
+  },
+  "dependencies": {
+    "viem": "^2.21.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "fast-check": "^3.22.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

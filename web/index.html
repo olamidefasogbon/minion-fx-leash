@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minions</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#161616; --muted:#6b6b6b; --line:#e2e2e2; --card:#fafafa; --ok:#0a7d33; --warn:#a15c00; --bad:#b3261e; --accent:#2f5bea; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --fg:#f0f0f0; --muted:#9a9a9a; --line:#2c2c2c; --card:#1c1c1c; --ok:#4cc97a; --warn:#f0b04c; --bad:#ff7a70; --accent:#8aa4ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:780px; margin-inline:auto; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:26px 0 8px; }
+  input, button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  input { width:100%; margin-bottom:8px; } button { cursor:pointer; } button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  a { color:var(--accent); }
+  .card { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; } .muted { color:var(--muted); font-size:13px; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .RECEIPTED { color:var(--ok); } .BLOCKED_BY_SENTINEL, .FAILED { color:var(--bad); } .DEFERRED, .AWAITING_HUMAN, .EXPIRED, .BLOCKED { color:var(--warn); }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size:12px; word-break:break-all; }
+  ul.rules { margin:6px 0 0; padding-left:20px; } ul.rules li { margin:3px 0; }
+  pre { white-space:pre-wrap; word-break:break-word; margin:6px 0 0; font-size:12px; }
+  .big { font-size:22px; font-weight:600; }
+</style>
+</head>
+<body>
+<h1>Minions</h1>
+<p class="muted" style="margin-top:0">Small workers for your dollar income. They act only inside the limits you set.</p>
+
+<div id="login">
+  <input id="token" type="password" placeholder="Operator API token" autocomplete="off">
+  <input id="owner" placeholder="Owner wallet address (0x…)" autocomplete="off">
+  <button class="primary" id="go">Open dashboard</button>
+  <p class="muted">No sign-up. An owner is a wallet address. The token is kept for this tab only.</p>
+</div>
+
+<div id="app" hidden>
+  <div class="card">
+    <div class="muted">Wallet</div>
+    <div class="mono" id="wallet"></div>
+    <div class="muted" id="session" style="margin-top:6px"></div>
+    <div class="row"><button id="refresh">Refresh</button><button id="pause">Pause minions</button><button id="resume">Resume</button><button id="logout">Switch</button></div>
+  </div>
+
+  <h2>Needs you</h2><div id="pending"></div>
+
+  <h2>Your rules, in plain words</h2>
+  <div class="card"><ul class="rules" id="rules"></ul></div>
+
+  <h2>Paydays</h2><div id="jobs"></div>
+  <h2>Activity</h2><div id="messages"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem("minions.token") || "", owner = sessionStorage.getItem("minions.owner") || "", timer;
+let tokens = {}, explorer = null;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body;
+}
+
+/** Base units to a readable number, using each token's real decimals from the server. */
+function human(base, symbol, digits = 2) {
+  const d = tokens[symbol];
+  if (d === undefined) return String(base);
+  let v = BigInt(base); const neg = v < 0n; if (neg) v = -v;
+  const one = 10n ** BigInt(d); const whole = v / one; const frac = (v % one).toString().padStart(d, "0").slice(0, digits);
+  return (neg ? "-" : "") + whole.toLocaleString("en-US") + (digits > 0 ? "." + frac : "");
+}
+const rate = (r) => (Number(BigInt(r)) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const secs = (ms) => ms >= 60000 ? Math.round(ms / 60000) + " minute(s)" : Math.round(ms / 1000) + " seconds";
+const short = (a) => a.slice(0, 8) + "…" + a.slice(-6);
+const txLink = (h) => explorer ? '<a target="_blank" rel="noopener" href="' + esc(explorer) + "/tx/" + esc(h) + '">' + esc(short(h)) + "</a>" : '<span class="mono">' + esc(h) + "</span>";
+
+function describePolicy(p) {
+  const out = [];
+  const inc = p.incomeToken;
+  out.push("When " + inc + " arrives, deposits under " + human(p.minDeposit, inc) + " " + inc + " are ignored.");
+  for (const s of p.splits) {
+    const pct = s.bps / 100 + "%";
+    const payee = p.payees.find((x) => x.id === s.payeeId);
+    const floor = s.minRate ? ", never below " + rate(s.minRate) + " " + esc(s.toToken) + " per " + esc(inc) : "";
+    if (s.kind === "keep") out.push(pct + " stays in your wallet.");
+    else if (s.kind === "pay") out.push(pct + " is sent to " + esc(payee.label) + " in " + esc(inc) + ".");
+    else if (s.kind === "convert_pay") out.push(pct + " is converted to " + esc(s.toToken) + floor + ", then sent to " + esc(payee.label) + ".");
+    else out.push(pct + " is converted to " + esc(s.toToken) + floor + " and kept in your wallet.");
+  }
+  for (const y of p.payees) {
+    const t = y.trust === "new" ? "needs your approval every time" : y.trust === "approved" ? "you get " + secs(p.lanes.vetoWindowMs) + " to stop it before it runs, for amounts up to " + human(p.lanes.vetoMax, inc) + " " + inc : "runs automatically for amounts up to " + human(p.lanes.autoMax, inc) + " " + inc;
+    out.push("Paying " + esc(y.label) + " " + t + ".");
+  }
+  out.push("Limits: at most " + human(p.caps.perJob, inc) + " " + inc + " per payday and " + human(p.caps.perDay, inc) + " " + inc + " per day. Expires " + new Date(p.expiresAt).toLocaleDateString() + ".");
+  return out;
+}
+
+function receiptHtml(r) {
+  if (!r) return "";
+  const parts = ['<div class="card" style="margin:8px 0 0"><div class="big">Done</div><div class="muted">Spent ' + human(r.spend, tokens.__income || "USDT") + " " + esc(tokens.__income || "USDT") + "</div>"];
+  for (const [t, v] of Object.entries(r.savingsVsBaseline || {})) {
+    const n = BigInt(v);
+    parts.push("<div>" + (n >= 0n ? "Better than your usual rate by " : "Worse than your usual rate by ") + "<b>" + human(n < 0n ? -n : n, t) + " " + esc(t) + "</b></div>");
+  }
+  parts.push("<div class=\"muted\" style=\"margin-top:6px\">Transactions</div>");
+  for (const x of r.txs) parts.push("<div>" + esc(x.label) + " · " + txLink(x.txHash) + "</div>");
+  parts.push("</div>");
+  return parts.join("");
+}
+
+async function load() {
+  try {
+    const health = await fetch("/api/health").then((r) => r.json());
+    tokens = Object.fromEntries(health.tokens.map((t) => [t.symbol, t.decimals])); explorer = health.explorer;
+    const d = await api("/api/owners/" + owner);
+    tokens.__income = d.policy.incomeToken;
+    $("login").hidden = true; $("app").hidden = false;
+    $("wallet").textContent = d.policy.owner;
+    $("session").textContent = d.session ? "Agent session valid until " + new Date(d.session.expiry * 1000).toLocaleString() : "No agent session yet. Run the setup command.";
+
+    $("pending").innerHTML = d.pendingApprovals.length ? "" : '<p class="muted">Nothing waiting for you.</p>';
+    for (const a of d.pendingApprovals) {
+      const c = document.createElement("div"); c.className = "card";
+      const amber = a.lane === "amber";
+      c.innerHTML = "<b>" + (amber ? "Going ahead unless you stop it" : "Needs your approval") + "</b><div>" + esc(a.summary) + '</div><div class="muted">Decide by ' + new Date(a.deadline).toLocaleTimeString() + '</div><div class="row"></div>';
+      const row = c.querySelector(".row");
+      const btn = (label, decision, cls) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = async () => { await api("/api/jobs/" + encodeURIComponent(a.jobId) + "/decision", { method: "POST", body: JSON.stringify({ decision }) }); load(); }; row.appendChild(b); };
+      if (amber) btn("Stop it", "vetoed"); else { btn("Approve", "approved", "primary"); btn("Reject", "rejected"); }
+      $("pending").appendChild(c);
+    }
+
+    $("rules").innerHTML = describePolicy(d.policy).map((l) => "<li>" + l + "</li>").join("");
+
+    $("jobs").innerHTML = d.jobs.length ? "" : '<p class="muted">No paydays yet. Send ' + esc(d.policy.incomeToken) + " to your wallet and it will show up here.</p>";
+    for (const j of d.jobs) {
+      const c = document.createElement("div"); c.className = "card";
+      c.innerHTML = '<span class="pill ' + j.state + '">' + esc(j.state.replaceAll("_", " ")) + '</span> <span class="muted">' + new Date(j.updatedAt).toLocaleString() + '</span><div class="mono muted">' + esc(j.jobId) + '</div><div class="row"><button>Details</button></div><div class="detail" hidden></div>';
+      const box = c.querySelector(".detail");
+      c.querySelector("button").onclick = async () => {
+        if (!box.hidden) { box.hidden = true; return; }
+        const t = await api("/api/jobs/" + encodeURIComponent(j.jobId));
+        const receipt = (t.entries.find((e) => e.state === "RECEIPTED") || {}).data;
+        box.innerHTML = receiptHtml(receipt && receipt.receipt) + "<pre>" + esc(t.entries.map((e) => new Date(e.at).toLocaleTimeString() + "  " + e.state + "  " + (e.note || "")).join("\n")) + "</pre>";
+        box.hidden = false;
+      };
+      $("jobs").appendChild(c);
+    }
+    $("messages").innerHTML = d.messages.map((m) => '<div class="muted">' + new Date(m.at).toLocaleString() + " · " + esc(m.text) + "</div>").join("") || '<p class="muted">Quiet.</p>';
+  } catch (e) { $("login").hidden = false; $("app").hidden = true; alert(e.message); }
+}
+
+$("go").onclick = () => { token = $("token").value.trim(); owner = $("owner").value.trim(); sessionStorage.setItem("minions.token", token); sessionStorage.setItem("minions.owner", owner); load(); clearInterval(timer); timer = setInterval(load, 8000); };
+$("refresh").onclick = load;
+$("pause").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: false }) }); load(); };
+$("resume").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: true }) }); load(); };
+$("logout").onclick = () => { sessionStorage.clear(); location.reload(); };
+if (token && owner) { load(); timer = setInterval(load, 8000); }
+</script>
+</body>
+</html>
