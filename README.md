@@ -4,79 +4,92 @@ A leashed payout agent for the **Aevum testnet** (QDay). A `PolicyVault` smart c
 
 Built for the Aevum Builder Challenge #1 (stablecoin payment applications on the Aevum testnet with tUSD8). Test tokens only. The sibling repo `minion-fx` is a separate project for the Celo hackathon.
 
-## The idea: separation of powers, enforced by the chain
+## The idea: the AI suggests, the chain limits, you decide the risky part
+
+An agent that reads invoices can be fooled. So it holds no key, and the vault decides how much human attention each payment needs.
+
+```mermaid
+flowchart TD
+    I[Invoice or message, untrusted] --> A[Invoice agent: reads, has no key]
+    D[tUSD8 deposit] --> P[Planner and Sentinel: fixed rules]
+    A --> C[Payee and limit checks]
+    P --> Q[Payment queue]
+    C --> Q
+    Q --> V{PolicyVault picks the lane}
+    V -->|green| G[Pays now]
+    V -->|amber| M[Waits: owner or guardian can veto]
+    V -->|red| R[Waits for the owner's wallet approval]
+    M --> G
+    R --> G
+```
+
+| Lane | When | Human role |
+|---|---|---|
+| Green | Trusted payee, up to `autoMax`, inside `autoBudget` | Reads the receipt |
+| Amber | Approved payee, above `autoMax`, or budget used up | Can veto during the delay |
+| Red | New payee, or above `vetoMax` | Must approve |
+| Refused | Unlisted payee or token, above `perJob`, no session, paused | Approval cannot override it |
+
+## Roles
 
 | Role | Can | Cannot |
 |---|---|---|
-| **Owner** | configure payees and tokens, grant and revoke sessions, withdraw, pause, unpause | |
-| **Agent** | `pay`, only to allowlisted payees, only allowlisted tokens, within a per-period cap, before expiry | change any setting, withdraw, un-pause |
-| **Guardian** | `pause` | pay, withdraw, un-pause, change anything |
+| Owner | set rules, approve, veto, revoke, pause, unpause, withdraw | |
+| Agent | propose payments, execute ready ones | approve, change rules, withdraw, unpause |
+| Guardian (Sentinel) | pause, veto | pay, approve, withdraw, unpause |
 
-The guardian is the on-chain form of the off-chain Sentinel: a watcher that can say no but never move money. A compromised guardian cannot undo a pause, because only the owner can unpause.
+## Contract guarantees
 
-Unlike a wallet-level session, the **payee allowlist is enforced by the contract**, so a stolen agent key still cannot pay an attacker.
-
-## Contract: `contracts/src/PolicyVault.sol`
-
-- `pay(token, to, amount, jobId)`: agent only; reverts with a custom error for each refusal (`PayeeNotAllowed`, `TokenNotAllowed`, `NoSession`, `SessionExpired`, `CapExceeded`, `Paused`)
-- rolling per-period spend cap per (agent, token) session
-- `revokeSession` is instant, one transaction
-- effects before interaction, reentrancy guard, tokens that return nothing (USDT-style) handled
-- events for every action; `Paid` carries a job id for the audit trail
-
-21 Foundry tests, including a fuzz test that the agent can never move more than its cap in a window, and a reentrancy test that was **mutation-checked** (it fails if the guard is removed).
-
-## Runtime
-
-Shared with the sibling project and fully general: the Planner (pure), the Sentinel (independent, fails closed), a state machine, an append-only ledger in SQLite, a multi-owner runner, and a dashboard with a human in the loop.
-
-- **Green** runs by itself. **Amber** announces with a veto window. **Red** waits for approval.
-- Any token the vault allows. Token decimals are read from the chain, never assumed.
-- Any payees, splits, caps and lanes: all in the owner's policy. Many owners at once, keyed by vault address. No sign-up.
-- This deployment pays and keeps; it has no conversion step (that lives in `minion-fx`).
-- If the Sentinel blocks a job, the runtime pauses the vault on chain through the guardian key and tells the owner.
+- The contract picks the lane. The caller cannot.
+- `approve` repeats token, payee and amount, so the owner signs exact terms.
+- A payment id can never be used twice.
+- All rules are checked again at execution.
+- Pause, revoke, a new session or removing the payee voids waiting payments. They also lapse after 7 days.
 
 ## Quick start
 
 ```bash
 npm install
-npm test                 # 74 tests (runtime)
-npm run evals            # 25 injected faults vs the Sentinel
-forge test               # 21 contract tests  (install Foundry: https://getfoundry.sh)
+npm test
+npm run evals
+forge test
 ```
 
-Needs Node 22.13 or newer (tested on 22.23). Deploying does not need Foundry: the compiled contract is shipped in `artifacts/PolicyVault.json`. Foundry is only needed to run the contract tests or recompile. First `forge install foundry-rs/forge-std` if `lib/forge-std` is missing.
+Needs Node 22.13 or newer and [Foundry](https://getfoundry.sh) to build and test the contract. Live run: `docs/RUNBOOK.md`.
 
-Live run: see `docs/RUNBOOK.md`.
-
-## Status: read before relying on anything
+## Status
 
 | Part | Status |
 |---|---|
-| PolicyVault contract | Written, **21 Foundry tests pass** (compiled with solc 0.8.30). Not deployed. **Not audited.** |
-| Runtime (planner, Sentinel, orchestrator, SQLite, API, dashboard) | Written and tested (74 tests, mocks) |
-| VaultExecutor, chain reader, deploy / setup / pause / redteam CLIs | Written, type-checked, tested against a fake chain, **never run against the Aevum testnet** |
-| Aevum specifics (chain id, RPC, explorer, tUSD8 address, whether it is plain ERC-20, gas token) | **Unknown to me.** All come from the environment. Take them from the starter kit |
-| ERC-8004 identity on Aevum | Not built. The challenge lists it as one way to show QDay integration; check whether a registry exists on the testnet |
+| PolicyVault and its Foundry tests | **Rewritten, not yet compiled or tested.** Not audited. Not deployed |
+| Runtime, settlement, invoice checks | Tests pass against a fake vault |
+| viem chain code and command scripts | **Not yet type-checked against viem or run on a chain** |
+| Invoice agent model call | **Not yet run against the live API** |
+| Dashboard | Rendered and exercised with a mock server and a mock wallet |
+| Aevum chain id, RPC, explorer, tUSD8 address | Set from the starter kit |
 
 ## Known limits
 
-- The contract has **no ownership transfer** and no upgrade path, by design (small, readable). Redeploy to change owner.
-- Sessions are per (agent, token). A new `grantSession` replaces the old one and resets its spent counter.
-- A job is several `pay` calls. If the second fails after the first confirmed, the job ends `FAILED` with the confirmed hashes recorded; no automatic unwind.
-- Single-operator API: writes need `API_TOKEN`. Wallet-signature login is the next step.
-- Not audited. Testnet only.
+- A fooled agent can still misuse a **listed** payee: wrong amount to a trusted payee within `autoBudget` pays with no wait; amber payments pay unless vetoed. Keep the budget small.
+- Periods are fixed windows, not sliding. Close to a reset, up to twice a limit can be spent in a short time.
+- A new session resets the period counters.
+- The off-chain daily limit counts a rolling 24 hours; the contract counts its own periods.
+- A transaction dropped by the network without a receipt stays "queued" and needs a manual check.
+- Pausing from the dashboard needs a wallet confirmation. The server stops sending as soon as you click.
+- Single operator API token. It can read data, submit invoices and hold or resume sending. It cannot approve.
+- No ownership transfer or upgrade path. Testnet only.
 
 ## Layout
 
 ```
 contracts/src/PolicyVault.sol     the vault
-contracts/test/PolicyVault.t.sol  21 Foundry tests
-src/core/      planner, sentinel, orchestrator, ports, policy
-src/infra/     SQLite store, AES-GCM, in-memory ledger
-src/aevum/     config, chain helpers, vault ABI, VaultExecutor
-src/server/    HTTP API, runner, dashboard notifier, entrypoint
-src/cli/       deploy, setup, check, guardian pause, redteam
+contracts/test/PolicyVault.t.sol  Foundry tests
+src/core/      planner, sentinel, orchestrator, settlement, policy
+src/agent/     invoice agent (no keys)
+src/infra/     SQLite store, in-memory ledger
+src/aevum/     config, chain helpers, vault ABI, vault port
+src/server/    HTTP API, runner, entrypoint
+src/cli/       deploy, setup, check, pause, revoke, redteam
 web/           dashboard
 test/ evals/   runtime tests and the fault catalogue
 docs/          architecture, runbook, challenge checklist, eval results

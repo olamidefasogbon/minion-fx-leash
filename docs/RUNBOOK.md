@@ -1,13 +1,24 @@
 # Runbook (Aevum testnet)
 
-Everything chain-specific comes from the challenge starter kit and Discord. Ask there for: chain id, RPC URL, explorer, the tUSD8 address and how to get test tUSD8 and gas, and whether tUSD8 is a plain ERC-20.
+Get chain id, RPC URL, explorer, tUSD8 address, test tokens and gas from the starter kit or Discord. Check that tUSD8 is a plain ERC-20 and that a browser wallet can connect.
 
-1. `cp .env.example .env` and fill it. `openssl rand -hex 32` for `SESSION_ENC_KEY`. Create three keys: **owner** (CLI only), **agent** (server), optional **guardian** (server, pause-only).
-2. `npm run check` (read-only): confirms the chain id, shows the agent address, and prints each token's real decimals. Fund the agent address with gas.
-3. `forge build`, then `OWNER_PRIVATE_KEY=0x... npm run deploy`. Note the vault address.
-4. Edit `examples/policy.json`: `owner` = the vault address, real payees, caps, lanes. Send test tUSD8 to the vault.
-5. `OWNER_PRIVATE_KEY=0x... npm run setup -- --policy examples/policy.json --days 14` allowlists the token and payees, grants the agent a session (cap = `caps.perDay` per day), and registers the policy with the server.
-6. `npm start`; open `http://localhost:8788`, enter `API_TOKEN` and the vault address.
-7. Send tUSD8 to the vault from another address. Watch the job plan, pass the Sentinel, wait in its lane, and pay.
-8. **Evidence for the submission:** `npm run redteam -- <vault> --send` acts as a compromised agent and tries a non-allowlisted payment, an over-cap payment and an unlisted token. Each is blocked by the contract; with `--send` the reverted transactions land on chain as links you can show. Then pause with `npm run guardian:pause -- <vault>` and show the agent can no longer pay; resume with the owner key.
-9. Revoke when done: the owner calls `revokeSession(agent, token)`.
+1. `cp .env.example .env` and fill it. Use separate keys for owner, agent and guardian. The owner key stays in your browser wallet and your own terminal, never on the server.
+2. `forge test`, then `forge build`.
+3. `npm run check`. Fund the agent and guardian addresses with gas.
+4. `OWNER_PRIVATE_KEY=0x... npm run deploy` and note the vault address.
+5. Edit `examples/policy.json` (`owner` is the vault address; real payees). Send tUSD8 to the vault.
+6. `npm start` in one terminal.
+7. In another: `OWNER_PRIVATE_KEY=0x... npm run setup -- --policy examples/policy.json --days 14`
+8. Open `http://localhost:8788`, enter the API token and vault address.
+
+In PowerShell set the key first: `$env:OWNER_PRIVATE_KEY="0x..."`, then run the `npm` command.
+
+## Demo script
+1. Small invoice for a trusted payee: pays at once.
+2. Invoice for an approved payee: veto it.
+3. Poisoned invoice asking to pay a new wallet: blocked.
+4. `npm run redteam -- <vault> <listed payee> --send`: the agent key tries to break the rules. Link the reverted transactions.
+5. A new-payee payment waits; approve it in the wallet.
+6. Pause, then revoke.
+
+Controls without the dashboard: `npm run guardian:pause -- <vault>`, `npm run unpause -- <vault>`, `npm run revoke -- <vault>`. After an unpause, also press Resume in the dashboard.

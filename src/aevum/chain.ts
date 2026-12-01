@@ -22,6 +22,7 @@ export function makeClients(env: Env, key: `0x${string}`) {
   return { chain, publicClient, walletClient, account };
 }
 export type PublicClient = ReturnType<typeof makeClients>["publicClient"];
+export type WalletClient = ReturnType<typeof makeClients>["walletClient"];
 
 /** Reads `decimals()` from every configured token. Nothing about decimals is hardcoded. */
 export async function resolveTokens(client: PublicClient, configured: { symbol: string; address: Address }[]): Promise<TokenRegistry> {

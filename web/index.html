@@ -4,160 +4,379 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --fg:#161616; --muted:#6b6b6b; --line:#e2e2e2; --card:#fafafa; --ok:#0a7d33; --warn:#a15c00; --bad:#b3261e; --accent:#2f5bea; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --fg:#f0f0f0; --muted:#9a9a9a; --line:#2c2c2c; --card:#1c1c1c; --ok:#4cc97a; --warn:#f0b04c; --bad:#ff7a70; --accent:#8aa4ff; } }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:16px; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:780px; margin-inline:auto; }
-  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:26px 0 8px; }
-  input, button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
-  input { width:100%; margin-bottom:8px; } button { cursor:pointer; } button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  a { color:var(--accent); }
-  .card { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; } .muted { color:var(--muted); font-size:13px; }
-  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
-  .RECEIPTED { color:var(--ok); } .BLOCKED_BY_SENTINEL, .FAILED { color:var(--bad); } .DEFERRED, .AWAITING_HUMAN, .EXPIRED, .BLOCKED { color:var(--warn); }
-  .mono { font-family: ui-monospace, Consolas, monospace; font-size:12px; word-break:break-all; }
-  ul.rules { margin:6px 0 0; padding-left:20px; } ul.rules li { margin:3px 0; }
-  pre { white-space:pre-wrap; word-break:break-word; margin:6px 0 0; font-size:12px; }
-  .big { font-size:22px; font-weight:600; }
+  :root {
+    color-scheme: light dark;
+    --bg:#fafafa; --side:#f4f4f5; --card:#fff; --raised:#f4f4f5; --fg:#171717; --fg2:#525252; --muted:#6e6e73; --line:rgba(23,23,23,.09);
+    --green:#15803d; --amber:#a16207; --red:#c62828; --ease:cubic-bezier(.22,1,.36,1);
+    --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141415; --side:#0f0f10; --card:#19191b; --raised:#232325; --fg:#ededed; --fg2:#a1a1a6; --muted:#8b8b91; --line:rgba(237,237,237,.09); --green:#4cc38a; --amber:#e0a84a; --red:#f0716f; }
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:14px/20px var(--sans); background:var(--bg); color:var(--fg); }
+  h1 { font-size:28px; line-height:32px; font-weight:500; margin:0; }
+  h2 { font-size:16px; line-height:24px; font-weight:500; margin:0; }
+  p { margin:0; }
+  a { color:inherit; text-underline-offset:3px; }
+  button, input, textarea { font:inherit; color:inherit; }
+  button { height:36px; padding:0 16px; border-radius:8px; border:1px solid var(--line); background:var(--raised); cursor:pointer; transition:background-color .15s var(--ease), transform .15s var(--ease); }
+  button:hover { background:color-mix(in srgb,var(--fg) 10%,var(--card)); }
+  button:active { transform:scale(.98); }
+  button:disabled { opacity:.5; cursor:default; transform:none; }
+  button.primary { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+  button.primary:hover { background:color-mix(in srgb,var(--fg) 86%,var(--bg)); }
+  button.danger { color:var(--red); }
+  :focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
+  input, textarea { width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); }
+  textarea { min-height:96px; resize:vertical; }
+  .muted { color:var(--muted); font-size:12px; line-height:16px; }
+  .sub { color:var(--fg2); }
+  .mono { font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; }
+  .num { font-variant-numeric:tabular-nums; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .list { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .item { padding:16px 20px; border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; }
+  .split { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px; align-items:center; }
+  .amount { font:500 16px/24px var(--mono); font-variant-numeric:tabular-nums; text-align:right; }
+
+  /* Signature: three ticks showing which lane a payment fell in */
+  .lane { display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--fg2); }
+  .lane i { display:inline-flex; gap:2px; }
+  .lane b { width:12px; height:4px; border-radius:2px; background:var(--line); }
+  .lane.green b:nth-child(1) { background:var(--green); }
+  .lane.amber b:nth-child(-n+2) { background:var(--amber); }
+  .lane.red b { background:var(--red); }
+
+  #login { max-width:360px; margin:0 auto; padding:96px 24px; display:grid; gap:12px; }
+  #login h1 { margin-bottom:4px; }
+  #app { display:grid; grid-template-columns:240px minmax(0,1fr); min-height:100vh; }
+  aside { background:var(--side); border-right:1px solid var(--line); padding:20px 16px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:24px; }
+  .logo { font-size:18px; font-weight:500; padding:0 8px; }
+  nav { display:grid; gap:2px; }
+  nav a { height:36px; display:flex; align-items:center; justify-content:space-between; padding:0 8px; border-radius:8px; text-decoration:none; color:var(--fg2); }
+  nav a:hover { background:var(--raised); color:var(--fg); }
+  nav span { font:12px var(--mono); color:var(--muted); }
+  aside .foot { margin-top:auto; display:grid; gap:8px; }
+  main { width:100%; max-width:1040px; padding:32px; display:grid; gap:40px; align-content:start; }
+  section { display:grid; gap:12px; scroll-margin-top:16px; }
+
+  /* The one rich element: today's budget across the lanes */
+  .figures { display:flex; flex-wrap:wrap; gap:16px 48px; margin:20px 0; }
+  .figures strong { display:block; font:500 28px/32px var(--mono); font-variant-numeric:tabular-nums; }
+  .meter { display:flex; height:12px; border-radius:4px; background:var(--raised); overflow:hidden; gap:2px; }
+  .meter span { display:block; height:100%; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:12px; }
+  .legend span::before { content:""; display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:8px; background:var(--c,var(--raised)); }
+  .lanes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:20px; padding-top:20px; border-top:1px solid var(--line); }
+  .lanes p { margin-top:4px; }
+
+  .status { display:inline-flex; align-items:center; gap:8px; }
+  .status::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .status.on::before, .status.RECEIPTED::before { background:var(--green); }
+  .status.AWAITING_HUMAN::before, .status.SUBMITTED::before, .status.EXPIRED::before, .status.held::before { background:var(--amber); }
+  .status.BLOCKED::before, .status.BLOCKED_BY_SENTINEL::before, .status.FAILED::before, .status.off::before { background:var(--red); }
+  #notice { position:sticky; top:16px; z-index:2; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  #notice.bad { border-color:var(--red); }
+  details summary { cursor:pointer; color:var(--fg2); margin-top:8px; }
+  ol.trail { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:4px; }
+  ul.rules { margin:0; padding:0; list-style:none; }
+  .empty { padding:20px; color:var(--fg2); }
+
+  @media (max-width:760px) {
+    #app { grid-template-columns:minmax(0,1fr); }
+    aside { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); gap:12px; }
+    nav { grid-auto-flow:column; grid-auto-columns:max-content; overflow-x:auto; gap:4px; }
+    nav a { gap:8px; }
+    aside .foot { margin-top:0; grid-auto-flow:column; justify-content:start; }
+    main { padding:20px 16px; gap:32px; }
+    .lanes { grid-template-columns:1fr; }
+    .pend > * { grid-column:1 / -1; }
+    .pend .amount { text-align:left; }
+    .pend .row button { flex:1; height:44px; }
+    h1 { font-size:24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
-<h1>Minions</h1>
-<p class="muted" style="margin-top:0">Small workers for your dollar income. They act only inside the limits you set.</p>
-
-<div id="login">
-  <input id="token" type="password" placeholder="Operator API token" autocomplete="off">
-  <input id="owner" placeholder="Owner wallet address (0x…)" autocomplete="off">
-  <button class="primary" id="go">Open dashboard</button>
-  <p class="muted">No sign-up. An owner is a wallet address. The token is kept for this tab only.</p>
-</div>
+<form id="login">
+  <h1>Minions</h1>
+  <p class="sub">Your agent pays people from a vault. Anything risky waits for you</p>
+  <label class="muted" for="token">Operator API token</label>
+  <input id="token" type="password" autocomplete="off" required>
+  <label class="muted" for="owner">Vault address</label>
+  <input id="owner" placeholder="0x…" autocomplete="off" pattern="0x[0-9a-fA-F]{40}" required>
+  <button class="primary">Open vault</button>
+  <p class="muted" id="loginError" role="alert"></p>
+</form>
 
 <div id="app" hidden>
-  <div class="card">
-    <div class="muted">Wallet</div>
-    <div class="mono" id="wallet"></div>
-    <div class="muted" id="session" style="margin-top:6px"></div>
-    <div class="row"><button id="refresh">Refresh</button><button id="pause">Pause minions</button><button id="resume">Resume</button><button id="logout">Switch</button></div>
-  </div>
+  <aside>
+    <div class="logo">Minions</div>
+    <nav>
+      <a href="#vault">Vault</a>
+      <a href="#needs">Needs you <span id="count">0</span></a>
+      <a href="#invoice">Invoice</a>
+      <a href="#rulesSection">Rules</a>
+      <a href="#payments">Paydays</a>
+      <a href="#activity">Activity</a>
+    </nav>
+    <div class="foot">
+      <button id="connect">Connect wallet</button>
+      <button id="logout">Switch vault</button>
+    </div>
+  </aside>
 
-  <h2>Needs you</h2><div id="pending"></div>
+  <main>
+    <div class="card" id="notice" role="status" hidden></div>
 
-  <h2>Your rules, in plain words</h2>
-  <div class="card"><ul class="rules" id="rules"></ul></div>
+    <section id="vault">
+      <div class="split">
+        <div><h1>Vault</h1><p class="mono muted" id="wallet"></p></div>
+        <span class="status" id="state"></span>
+      </div>
+      <div class="card" id="budget"></div>
+      <div class="row">
+        <button id="pause">Pause payments</button>
+        <button id="resume">Resume</button>
+        <button id="revoke" class="danger">Revoke agent</button>
+      </div>
+    </section>
 
-  <h2>Paydays</h2><div id="jobs"></div>
-  <h2>Activity</h2><div id="messages"></div>
+    <section id="needs"><h2>Needs you</h2><div class="list" id="pending"></div></section>
+
+    <section id="invoice">
+      <h2>Check an invoice</h2>
+      <form class="card" id="invoiceForm" style="display:grid;gap:12px">
+        <label class="sub" for="invoiceText">Paste an invoice or message. The agent reads it, your rules decide what happens</label>
+        <textarea id="invoiceText" maxlength="8000" required></textarea>
+        <div class="row"><button class="primary" id="readInvoice">Read invoice</button><span class="sub" id="invoiceResult" role="status"></span></div>
+      </form>
+    </section>
+
+    <section id="rulesSection"><h2>Your rules</h2><div class="list"><ul class="rules" id="rules"></ul></div></section>
+    <section id="payments"><h2>Paydays</h2><div class="list" id="jobs"></div></section>
+    <section id="activity"><h2>Activity</h2><div class="list" id="messages"></div></section>
+  </main>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-let token = sessionStorage.getItem("minions.token") || "", owner = sessionStorage.getItem("minions.owner") || "", timer;
-let tokens = {}, explorer = null;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let token = sessionStorage.getItem("minions.token") || "", owner = sessionStorage.getItem("minions.owner") || "";
+let data = null, account = null, timer = null, busy = false;
+const shown = new Map(), openJobs = new Set();
+// Function selectors of PolicyVault
+const SEL = { owner: "0x8da5cb5b", getPayment: "0xe66eefc8", approve: "0x49c454e4", cancel: "0xc4d252f5", pause: "0x8456cb59", unpause: "0x3f4ba83a", revoke: "0x7fcd5787" };
 
-async function api(path, opts = {}) {
-  const res = await fetch(path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + token } });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || res.statusText);
-  return body;
-}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const tokenAt = (address) => data.tokens.find((t) => t.address.toLowerCase() === address.toLowerCase());
+const income = () => data.tokens.find((t) => t.symbol === data.policy.incomeToken);
+const payee = (address) => data.policy.payees.find((p) => p.address.toLowerCase() === address.toLowerCase());
+const payeeName = (address) => payee(address)?.label ?? "Unlisted " + short(address);
 
-/** Base units to a readable number, using each token's real decimals from the server. */
-function human(base, symbol, digits = 2) {
-  const d = tokens[symbol];
-  if (d === undefined) return String(base);
+/** Base units to text. At least two decimals, and never hides a non-zero digit. */
+function money(base, t = income()) {
   let v = BigInt(base); const neg = v < 0n; if (neg) v = -v;
-  const one = 10n ** BigInt(d); const whole = v / one; const frac = (v % one).toString().padStart(d, "0").slice(0, digits);
-  return (neg ? "-" : "") + whole.toLocaleString("en-US") + (digits > 0 ? "." + frac : "");
+  const one = 10n ** BigInt(t.decimals);
+  const frac = (v % one).toString().padStart(t.decimals, "0").replace(/0+$/, "").padEnd(2, "0");
+  return (neg ? "-" : "") + (v / one).toLocaleString("en-US") + "." + frac;
 }
-const rate = (r) => (Number(BigInt(r)) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const secs = (ms) => ms >= 60000 ? Math.round(ms / 60000) + " minute(s)" : Math.round(ms / 1000) + " seconds";
-const short = (a) => a.slice(0, 8) + "…" + a.slice(-6);
-const txLink = (h) => explorer ? '<a target="_blank" rel="noopener" href="' + esc(explorer) + "/tx/" + esc(h) + '">' + esc(short(h)) + "</a>" : '<span class="mono">' + esc(h) + "</span>";
+const when = (ms) => new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const span = (ms) => ms >= 60000 ? Math.round(ms / 60000) + " min" : Math.max(0, Math.round(ms / 1000)) + " s";
+const lane = (name, text) => '<span class="lane ' + name + '"><i aria-hidden="true"><b></b><b></b><b></b></i>' + esc(text) + "</span>";
+function txLink(hash) {
+  const base = data.chain.explorer;
+  return base && /^https?:\/\//.test(base) ? '<a class="mono" target="_blank" rel="noopener" href="' + esc(base.replace(/\/$/, "")) + "/tx/" + esc(hash) + '">' + esc(short(hash)) + "</a>" : '<span class="mono">' + esc(hash) + "</span>";
+}
+/** Only touch the page when something changed, so open details and focus survive a refresh. */
+function paint(id, html) { if (shown.get(id) !== html) { $(id).innerHTML = html; shown.set(id, html); } }
+function notice(text, bad) { const n = $("notice"); n.hidden = !text; n.textContent = text || ""; n.classList.toggle("bad", Boolean(bad)); }
 
-function describePolicy(p) {
-  const out = [];
-  const inc = p.incomeToken;
-  out.push("When " + inc + " arrives, deposits under " + human(p.minDeposit, inc) + " " + inc + " are ignored.");
-  for (const s of p.splits) {
-    const pct = s.bps / 100 + "%";
-    const payee = p.payees.find((x) => x.id === s.payeeId);
-    const floor = s.minRate ? ", never below " + rate(s.minRate) + " " + esc(s.toToken) + " per " + esc(inc) : "";
-    if (s.kind === "keep") out.push(pct + " stays in your wallet.");
-    else if (s.kind === "pay") out.push(pct + " is sent to " + esc(payee.label) + " in " + esc(inc) + ".");
-    else if (s.kind === "convert_pay") out.push(pct + " is converted to " + esc(s.toToken) + floor + ", then sent to " + esc(payee.label) + ".");
-    else out.push(pct + " is converted to " + esc(s.toToken) + floor + " and kept in your wallet.");
-  }
-  for (const y of p.payees) {
-    const t = y.trust === "new" ? "needs your approval every time" : y.trust === "approved" ? "you get " + secs(p.lanes.vetoWindowMs) + " to stop it before it runs, for amounts up to " + human(p.lanes.vetoMax, inc) + " " + inc : "runs automatically for amounts up to " + human(p.lanes.autoMax, inc) + " " + inc;
-    out.push("Paying " + esc(y.label) + " " + t + ".");
-  }
-  out.push("Limits: at most " + human(p.caps.perJob, inc) + " " + inc + " per payday and " + human(p.caps.perDay, inc) + " " + inc + " per day. Expires " + new Date(p.expiresAt).toLocaleDateString() + ".");
+async function api(path, body) {
+  const res = await fetch(path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || res.statusText);
   return out;
 }
 
-function receiptHtml(r) {
-  if (!r) return "";
-  const parts = ['<div class="card" style="margin:8px 0 0"><div class="big">Done</div><div class="muted">Spent ' + human(r.spend, tokens.__income || "USDT") + " " + esc(tokens.__income || "USDT") + "</div>"];
-  for (const [t, v] of Object.entries(r.savingsVsBaseline || {})) {
-    const n = BigInt(v);
-    parts.push("<div>" + (n >= 0n ? "Better than your usual rate by " : "Worse than your usual rate by ") + "<b>" + human(n < 0n ? -n : n, t) + " " + esc(t) + "</b></div>");
+// ---- wallet: every approval and kill switch is signed here and sent straight to the vault
+const rpc = (method, params) => window.ethereum.request({ method, params });
+const word = (v) => BigInt(v).toString(16).padStart(64, "0");
+
+async function connect() {
+  if (!window.ethereum) throw new Error("No browser wallet found. Install one, then reload");
+  const [first] = await rpc("eth_requestAccounts");
+  const chainId = "0x" + data.chain.id.toString(16);
+  if ((await rpc("eth_chainId")) !== chainId) {
+    try { await rpc("wallet_switchEthereumChain", [{ chainId }]); }
+    catch (e) {
+      if (e.code !== 4902) throw e;
+      await rpc("wallet_addEthereumChain", [{ chainId, chainName: "Aevum testnet", rpcUrls: [data.chain.rpcUrl], nativeCurrency: { name: data.chain.nativeSymbol, symbol: data.chain.nativeSymbol, decimals: 18 }, blockExplorerUrls: data.chain.explorer ? [data.chain.explorer] : [] }]);
+    }
   }
-  parts.push("<div class=\"muted\" style=\"margin-top:6px\">Transactions</div>");
-  for (const x of r.txs) parts.push("<div>" + esc(x.label) + " · " + txLink(x.txHash) + "</div>");
-  parts.push("</div>");
-  return parts.join("");
+  const result = await rpc("eth_call", [{ to: owner, data: SEL.owner }, "latest"]);
+  if (result.slice(-40).toLowerCase() !== first.slice(2).toLowerCase()) throw new Error("This wallet is not the vault owner. Switch accounts in your wallet");
+  account = first;
+  $("connect").textContent = short(account);
+}
+
+async function sendTx(callData) {
+  await connect();
+  notice("Confirm the transaction in your wallet");
+  const hash = await rpc("eth_sendTransaction", [{ from: account, to: owner, data: callData }]);
+  notice("Sent. Waiting for the chain: " + hash);
+  for (let i = 0; i < 60; i++) {
+    const receipt = await rpc("eth_getTransactionReceipt", [hash]);
+    if (receipt) {
+      if (receipt.status !== "0x1") throw new Error("The vault rejected it. Transaction " + hash);
+      notice("Confirmed: " + hash);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("Not confirmed yet. Check the explorer for " + hash);
+}
+
+async function approve(p) {
+  await connect();
+  // Compare the vault's own record with what this page shows before asking for a signature.
+  const raw = (await rpc("eth_call", [{ to: owner, data: SEL.getPayment + p.id.slice(2) }, "latest"])).slice(2);
+  const at = (i) => BigInt("0x" + raw.slice(i * 64, (i + 1) * 64));
+  if (at(1) !== BigInt(p.token) || at(2) !== BigInt(p.to) || at(3) !== BigInt(p.amount)) throw new Error("The vault's record differs from this page. Do not approve it");
+  await sendTx(SEL.approve + p.id.slice(2) + word(p.token) + word(p.to) + word(p.amount));
+}
+
+async function act(work) {
+  if (busy) return;
+  busy = true; document.body.setAttribute("aria-busy", "true");
+  try { await work(); await load(); }
+  catch (e) { notice(e.code === 4001 ? "Cancelled in your wallet. Nothing was sent" : e.message, true); }
+  finally { busy = false; document.body.removeAttribute("aria-busy"); }
+}
+
+// ---- rendering
+function renderBudget() {
+  const v = data.vault, s = v?.session, sym = data.policy.incomeToken;
+  if (!v) return '<p class="sub">Live numbers are unavailable. The chain did not answer</p>';
+  if (!s) return '<p class="sub">The agent has no session, so it cannot ask for payments. Run the setup command</p>';
+  const cap = BigInt(s.cap), spent = BigInt(s.spent), auto = BigInt(s.autoSpent);
+  const pct = (n) => cap ? Number((n * 10000n) / cap) / 100 : 0;
+  const part = (n, c) => n > 0n ? '<span style="width:' + pct(n) + "%;background:" + c + '"></span>' : "";
+  return '<div class="figures" style="margin-top:0">' +
+    [["Left this period", cap - spent], ["Left with no wait", BigInt(s.autoBudget) - auto], ["In the vault", v.balance]]
+      .map(([label, n]) => '<div><span class="muted">' + label + '</span><strong>' + money(n) + '</strong><span class="muted">' + esc(sym) + "</span></div>").join("") + "</div>" +
+    '<div class="meter" role="img" aria-label="' + esc(money(spent) + " of " + money(cap) + " " + sym + " spent this period") + '">' + part(auto, "var(--green)") + part(spent - auto, "var(--fg2)") + "</div>" +
+    '<div class="legend muted"><span style="--c:var(--green)">Paid with no wait ' + money(auto) + '</span><span style="--c:var(--fg2)">Paid after review ' + money(spent - auto) + "</span><span>Limit " + money(cap) + "</span></div>" +
+    '<div class="lanes"><div>' + lane("green", "Pays now") + '<p class="sub">Trusted payee, up to ' + money(s.autoMax) + ", inside the no-wait budget</p></div><div>" +
+    lane("amber", "Waits " + span(data.policy.lanes.vetoWindowMs)) + '<p class="sub">Approved payee, or more than the green limit. You can veto</p></div><div>' +
+    lane("red", "Needs you") + '<p class="sub">New payee, or more than ' + money(s.reviewMax) + ". Moves only when you approve</p></div></div>";
+}
+
+function renderPending() {
+  const rows = data.payments.filter((p) => data.vault?.pending[p.id] && !data.vault.pending[p.id].approved);
+  $("count").textContent = rows.length;
+  if (!rows.length) return '<p class="empty">Nothing is waiting for you</p>';
+  return rows.map((p) => {
+    const v = data.vault.pending[p.id], red = v.lane === "red", t = tokenAt(p.token);
+    return '<div class="item split pend"><div><h2>' + esc(payeeName(p.to)) + '</h2><p class="mono muted">' + esc(p.to) + '</p></div><div class="amount">' + money(p.amount, t) + " " + esc(t.symbol) + "</div>" +
+      "<div>" + (red ? lane("red", "Needs your approval") : lane("amber", "")) + (red ? "" : ' <span class="sub num" data-ready="' + v.readyAt + '"></span>') + "</div>" +
+      '<div class="row"><button data-cancel="' + esc(p.id) + '">' + (red ? "Reject" : "Veto") + '</button><button class="' + (red ? "primary" : "") + '" data-approve="' + esc(p.id) + '">' + (red ? "Approve" : "Approve now") + "</button></div></div>";
+  }).join("");
+}
+
+function describePolicy(p) {
+  const sym = p.incomeToken, out = ["Deposits under " + money(p.minDeposit) + " " + sym + " are left alone"];
+  for (const s of p.splits) {
+    const share = s.bps / 100 + "%";
+    out.push(s.kind === "pay" ? share + " of each deposit goes to " + (p.payees.find((x) => x.id === s.payeeId)?.label ?? s.payeeId) : share + " stays in the vault");
+  }
+  const trust = { trusted: "trusted, small payments need no wait", approved: "approved, every payment has a veto window", new: "new, every payment needs your approval" };
+  for (const y of p.payees) out.push(y.label + " is " + trust[y.trust]);
+  out.push("At most " + money(p.caps.perJob) + " " + sym + " per payday and " + money(p.caps.perDay) + " per day");
+  out.push("These rules expire on " + when(p.expiresAt));
+  return out;
+}
+
+const STATE = { SUBMITTED: "Sending", AWAITING_HUMAN: "Waiting", RECEIPTED: "Paid", BLOCKED: "Blocked", BLOCKED_BY_SENTINEL: "Blocked by Sentinel", CANCELLED: "Cancelled", EXPIRED: "Lapsed", FAILED: "Failed", SKIPPED: "Skipped", DEFERRED: "Deferred" };
+function renderJobs() {
+  if (!data.jobs.length) return '<p class="empty">No paydays yet. Send ' + esc(data.policy.incomeToken) + " to the vault and it appears here</p>";
+  return data.jobs.map((j) => {
+    const pays = data.payments.filter((p) => p.jobId === j.jobId).reverse();
+    const lines = pays.map((p) => { const t = tokenAt(p.token); const tx = p.executeTx || p.proposeTx;
+      return '<div class="split" style="margin-top:8px"><div>' + esc(payeeName(p.to)) + ' <span class="muted">' + esc(p.status) + (p.note ? ", " + esc(p.note) : "") + "</span> " + (tx ? txLink(tx) : "") + '</div><div class="amount">' + money(p.amount, t) + "</div></div>"; }).join("");
+    const reason = pays.length ? "" : '<p class="sub" style="margin-top:8px">' + esc(j.entries.at(-1)?.note) + "</p>";
+    return '<div class="item"><div class="split"><span class="status ' + esc(j.state) + '">' + esc(STATE[j.state] || j.state) + '</span><span class="muted">' + when(j.updatedAt) + "</span></div>" + lines + reason +
+      '<details data-job="' + esc(j.jobId) + '"' + (openJobs.has(j.jobId) ? " open" : "") + '><summary>Audit trail</summary><p class="mono muted">' + esc(j.jobId) + '</p><ol class="trail">' +
+      j.entries.map((e) => '<li><span class="mono muted">' + when(e.at) + "</span> " + esc(e.state.toLowerCase().replaceAll("_", " ")) + (e.note ? ': <span class="sub">' + esc(e.note) + "</span>" : "") + "</li>").join("") + "</ol></details></div>";
+  }).join("");
+}
+
+function tick() {
+  for (const el of document.querySelectorAll("[data-ready]")) {
+    const left = el.dataset.ready * 1000 - Date.now();
+    el.textContent = left > 0 ? "Pays in " + span(left) + " unless you veto" : "Veto window over, paying";
+  }
 }
 
 async function load() {
-  try {
-    const health = await fetch("/api/health").then((r) => r.json());
-    tokens = Object.fromEntries(health.tokens.map((t) => [t.symbol, t.decimals])); explorer = health.explorer;
-    const d = await api("/api/owners/" + owner);
-    tokens.__income = d.policy.incomeToken;
-    $("login").hidden = true; $("app").hidden = false;
-    $("wallet").textContent = d.policy.owner;
-    $("session").textContent = d.session ? "Agent session valid until " + new Date(d.session.expiry * 1000).toLocaleString() : "No agent session yet. Run the setup command.";
-
-    $("pending").innerHTML = d.pendingApprovals.length ? "" : '<p class="muted">Nothing waiting for you.</p>';
-    for (const a of d.pendingApprovals) {
-      const c = document.createElement("div"); c.className = "card";
-      const amber = a.lane === "amber";
-      c.innerHTML = "<b>" + (amber ? "Going ahead unless you stop it" : "Needs your approval") + "</b><div>" + esc(a.summary) + '</div><div class="muted">Decide by ' + new Date(a.deadline).toLocaleTimeString() + '</div><div class="row"></div>';
-      const row = c.querySelector(".row");
-      const btn = (label, decision, cls) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = async () => { await api("/api/jobs/" + encodeURIComponent(a.jobId) + "/decision", { method: "POST", body: JSON.stringify({ decision }) }); load(); }; row.appendChild(b); };
-      if (amber) btn("Stop it", "vetoed"); else { btn("Approve", "approved", "primary"); btn("Reject", "rejected"); }
-      $("pending").appendChild(c);
-    }
-
-    $("rules").innerHTML = describePolicy(d.policy).map((l) => "<li>" + l + "</li>").join("");
-
-    $("jobs").innerHTML = d.jobs.length ? "" : '<p class="muted">No paydays yet. Send ' + esc(d.policy.incomeToken) + " to your wallet and it will show up here.</p>";
-    for (const j of d.jobs) {
-      const c = document.createElement("div"); c.className = "card";
-      c.innerHTML = '<span class="pill ' + j.state + '">' + esc(j.state.replaceAll("_", " ")) + '</span> <span class="muted">' + new Date(j.updatedAt).toLocaleString() + '</span><div class="mono muted">' + esc(j.jobId) + '</div><div class="row"><button>Details</button></div><div class="detail" hidden></div>';
-      const box = c.querySelector(".detail");
-      c.querySelector("button").onclick = async () => {
-        if (!box.hidden) { box.hidden = true; return; }
-        const t = await api("/api/jobs/" + encodeURIComponent(j.jobId));
-        const receipt = (t.entries.find((e) => e.state === "RECEIPTED") || {}).data;
-        box.innerHTML = receiptHtml(receipt && receipt.receipt) + "<pre>" + esc(t.entries.map((e) => new Date(e.at).toLocaleTimeString() + "  " + e.state + "  " + (e.note || "")).join("\n")) + "</pre>";
-        box.hidden = false;
-      };
-      $("jobs").appendChild(c);
-    }
-    $("messages").innerHTML = d.messages.map((m) => '<div class="muted">' + new Date(m.at).toLocaleString() + " · " + esc(m.text) + "</div>").join("") || '<p class="muted">Quiet.</p>';
-  } catch (e) { $("login").hidden = false; $("app").hidden = true; alert(e.message); }
+  data = await api("/api/owners/" + owner);
+  $("login").hidden = true; $("app").hidden = false;
+  $("wallet").textContent = data.policy.owner;
+  const paused = data.vault?.paused, expired = data.sessionExpiry && data.sessionExpiry * 1000 < Date.now();
+  const [cls, label] = paused ? ["off", "Paused on chain"] : !data.active ? ["held", "Payments held"] : expired ? ["off", "Agent session expired"] : data.vault && !data.vault.session ? ["off", "Agent revoked"] : ["on", "Agent active"];
+  $("state").className = "status " + cls; $("state").textContent = label;
+  $("pause").hidden = Boolean(paused);
+  $("resume").hidden = !paused && data.active;
+  paint("budget", renderBudget());
+  paint("pending", renderPending());
+  paint("rules", describePolicy(data.policy).map((l) => '<li class="item">' + esc(l) + "</li>").join(""));
+  paint("jobs", renderJobs());
+  paint("messages", data.messages.map((m) => '<div class="item split"><span>' + esc(m.text) + '</span><span class="muted">' + when(m.at) + "</span></div>").join("") || '<p class="empty">No messages yet</p>');
+  $("readInvoice").disabled = !data.agentEnabled;
+  if (!data.agentEnabled) $("invoiceResult").textContent = "The invoice agent is off on this server";
+  tick();
 }
 
-$("go").onclick = () => { token = $("token").value.trim(); owner = $("owner").value.trim(); sessionStorage.setItem("minions.token", token); sessionStorage.setItem("minions.owner", owner); load(); clearInterval(timer); timer = setInterval(load, 8000); };
-$("refresh").onclick = load;
-$("pause").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: false }) }); load(); };
-$("resume").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: true }) }); load(); };
+function start() {
+  clearInterval(timer);
+  load().then(() => { timer = setInterval(() => { if (!busy) load().catch((e) => notice("Could not refresh: " + e.message, true)); }, 8000); })
+    .catch((e) => { $("login").hidden = false; $("app").hidden = true; $("loginError").textContent = e.message; });
+}
+
+$("login").onsubmit = (e) => { e.preventDefault(); token = $("token").value.trim(); owner = $("owner").value.trim(); sessionStorage.setItem("minions.token", token); sessionStorage.setItem("minions.owner", owner); start(); };
 $("logout").onclick = () => { sessionStorage.clear(); location.reload(); };
-if (token && owner) { load(); timer = setInterval(load, 8000); }
+$("connect").onclick = () => act(async () => { await connect(); notice("Wallet connected"); });
+// Hold the runtime first, so payments stop even if the wallet step is cancelled.
+$("pause").onclick = () => act(async () => { await api("/api/owners/" + owner + "/active", { active: false }); await sendTx(SEL.pause); });
+$("resume").onclick = () => act(async () => { if (data.vault?.paused) await sendTx(SEL.unpause); await api("/api/owners/" + owner + "/active", { active: true }); notice("Payments resumed"); });
+$("revoke").onclick = () => { if (confirm("Revoke the agent's session? Every waiting payment is voided and you need to run setup again")) act(() => sendTx(SEL.revoke + word(data.chain.agent) + word(income().address))); };
+$("pending").onclick = (e) => {
+  const { approve: yes, cancel: no } = e.target.dataset;
+  const p = data.payments.find((x) => x.id === (yes || no));
+  if (p) act(() => yes ? approve(p) : sendTx(SEL.cancel + p.id.slice(2)));
+};
+$("jobs").addEventListener("toggle", (e) => { const id = e.target.dataset.job; if (id) e.target.open ? openJobs.add(id) : openJobs.delete(id); }, true);
+$("invoiceForm").onsubmit = (e) => {
+  e.preventDefault();
+  act(async () => {
+    $("invoiceResult").textContent = "Reading";
+    try {
+      const r = await api("/api/owners/" + owner + "/invoices", { text: $("invoiceText").value });
+      $("invoiceResult").textContent = r.status === "queued" ? "Accepted. The vault now decides its lane" : (r.status === "duplicate" ? "Not paid again: " : "Blocked: ") + r.reasons.join("; ");
+      if (r.status === "queued") $("invoiceText").value = "";
+    } catch (err) { $("invoiceResult").textContent = ""; throw err; }
+  });
+};
+setInterval(tick, 1000);
+if (token && owner) start();
 </script>
 </body>
 </html>

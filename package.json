@@ -19,7 +19,9 @@
     "deploy": "tsx --env-file=.env src/cli/deploy.ts",
     "setup": "tsx --env-file=.env src/cli/setup.ts",
     "guardian:pause": "tsx --env-file=.env src/cli/pause.ts",
-    "redteam": "tsx --env-file=.env src/cli/redteam.ts"
+    "redteam": "tsx --env-file=.env src/cli/redteam.ts",
+    "revoke": "tsx --env-file=.env src/cli/owner.ts revoke",
+    "unpause": "tsx --env-file=.env src/cli/owner.ts unpause"
   },
   "dependencies": {
     "viem": "^2.21.0",
