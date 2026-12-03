@@ -1,27 +1,19 @@
 # Architecture
 
-```mermaid
-flowchart TD
-    D[tUSD8 sent to the vault] --> W[Watcher]
-    W --> P[Planner]
-    P --> S[Sentinel: independent re-check]
-    S -->|violation| G[Guardian key pauses the vault on chain]
-    S --> L{Lane}
-    L -->|green| E
-    L -->|amber: veto window| E
-    L -->|red: approval| E
-    E[VaultExecutor pre-checks the vault's views] --> V[PolicyVault.pay]
-    V --> R[Receipt in the ledger, Paid event on chain]
-```
+The diagram and lane rules are in the README.
 
-Two layers of protection, deliberately independent:
-1. **Off chain:** the Planner proposes, the Sentinel re-derives and vetoes, a human decides in the amber and red lanes.
-2. **On chain:** the vault refuses anything outside the owner's allowlist, cap and expiry, whatever the runtime says.
+## Why two layers
+- **Off chain:** the Planner proposes and the Sentinel re-derives and vetoes. Invoice readings are checked against the payee list and limits. These layers can be wrong without losing the guarantees below.
+- **On chain:** payee list, trust, limits, lanes, veto delay, approval, expiry and replay protection. A stolen agent key is bound by all of them.
 
-If the runtime were fully compromised, the on-chain layer still bounds the damage to the cap, to allowlisted payees, until expiry or revocation.
+## Payment lifecycle
+`propose` then, for amber and red, `approve` or `cancel`, then `execute`. Green executes inside `propose`.
+`paymentState(id)` returns None, Waiting, Ready, Executed, Cancelled or Void.
 
-## Contract state machine (per agent and token)
-`granted → (pay within cap) → window rolls over → … → expired | revoked`; `pause` freezes all agents; only the owner resumes.
+## Settlement
+Each tick reads the vault first, sends at most one transaction per payment and saves its hash at once.
+Errors are retried on the next tick. The contract refuses a repeated id, so retrying cannot pay twice.
 
 ## Job lifecycle
-Same as the sibling project: DETECTED → PLANNED → VERIFIED → (AWAITING_HUMAN) → SUBMITTED → CONFIRMED → RECEIPTED, with terminal states SKIPPED, DEFERRED, BLOCKED, BLOCKED_BY_SENTINEL, CANCELLED, EXPIRED, FAILED. Illegal transitions throw.
+DETECTED, PLANNED, VERIFIED, SUBMITTED, (AWAITING_HUMAN), CONFIRMED, RECEIPTED.
+Other endings: SKIPPED, DEFERRED, BLOCKED, BLOCKED_BY_SENTINEL, CANCELLED, EXPIRED, FAILED.

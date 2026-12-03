@@ -1,5 +1,5 @@
 import { canTransition, type JobState } from "../core/states.js";
-import type { Ledger, LedgerEntry } from "../core/ports.js";
+import type { Ledger, LedgerEntry, PaymentRecord } from "../core/ports.js";
 
 /** In-memory ledger for tests and local runs. Production uses SqliteStore. */
 export class InMemoryLedger implements Ledger {
@@ -32,5 +32,26 @@ export class InMemoryLedger implements Ledger {
   spentSince(owner: string, sinceMs: number): bigint {
     const o = owner.toLowerCase();
     return this.spends.filter((s) => s.owner === o && s.at >= sinceMs).reduce((sum, s) => sum + s.amount, 0n);
+  }
+
+  registerJob(): void {}
+
+  atomically(fn: () => void): void {
+    fn();
+  }
+
+  private readonly payments = new Map<string, PaymentRecord>();
+
+  addPayment(p: PaymentRecord): void {
+    if (this.payments.has(p.id)) throw new Error(`duplicate payment ${p.id}`);
+    this.payments.set(p.id, { ...p });
+  }
+
+  updatePayment(p: PaymentRecord): void {
+    this.payments.set(p.id, { ...p });
+  }
+
+  paymentsForJob(jobId: string): PaymentRecord[] {
+    return [...this.payments.values()].filter((p) => p.jobId === jobId).map((p) => ({ ...p }));
   }
 }

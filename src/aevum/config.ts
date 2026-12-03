@@ -17,7 +17,9 @@ const EnvSchema = z.object({
   /** Optional pause-only key. The contract lets it pause and nothing else. */
   GUARDIAN_PRIVATE_KEY: z.string().regex(/^0x[0-9a-fA-F]{64}$/).optional(),
   API_TOKEN: z.string().min(16),
-  SESSION_ENC_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/),
+  /** Optional: enables the invoice agent. The model only reads text; it never sees a key. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  LLM_MODEL: z.string().default("claude-haiku-5-5"),
   DB_PATH: z.string().default("./leash.db"),
   PORT: z.coerce.number().int().default(8788),
   POLL_INTERVAL_MS: z.coerce.number().int().min(1_000).default(10_000),

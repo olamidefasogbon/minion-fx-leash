@@ -59,11 +59,13 @@ export const PolicySchema = z
     }),
     caps: z.object({ perJob: AmountSchema, perDay: AmountSchema }),
     lanes: z.object({
-      /** Spend up to this with only trusted payees runs automatically (green). */
+      /** A single payment up to this, to a trusted payee, can pay with no wait (green). */
       autoMax: AmountSchema,
+      /** All no-wait payments per day, combined. Defaults to autoMax. */
+      autoBudget: AmountSchema.optional(),
       /** Up to this with approved or trusted payees gets a veto window (amber). Above it: approval (red). */
       vetoMax: AmountSchema,
-      vetoWindowMs: z.number().int().positive(),
+      vetoWindowMs: z.number().int().min(1_000),
     }),
   })
   .superRefine((p, ctx) => {
@@ -100,6 +102,7 @@ export const PolicySchema = z
     if (!(p.lanes.autoMax <= p.lanes.vetoMax && p.lanes.vetoMax <= p.caps.perJob && p.caps.perJob <= p.caps.perDay)) {
       issue("require lanes.autoMax <= lanes.vetoMax <= caps.perJob <= caps.perDay", ["lanes"]);
     }
+    if (p.lanes.autoBudget !== undefined && p.lanes.autoBudget > p.caps.perDay) issue("require lanes.autoBudget <= caps.perDay", ["lanes", "autoBudget"]);
   });
 
 export type Policy = z.output<typeof PolicySchema>;

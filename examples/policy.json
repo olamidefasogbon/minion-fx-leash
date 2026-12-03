@@ -15,5 +15,5 @@
   ],
   "rate": { "maxSlippageBps": 50, "maxQuoteDeviationBps": 100, "maxQuoteAgeMs": 60000 },
   "caps": { "perJob": "1000000000", "perDay": "2000000000" },
-  "lanes": { "autoMax": "100000000", "vetoMax": "800000000", "vetoWindowMs": 600000 }
+  "lanes": { "autoMax": "100000000", "autoBudget": "300000000", "vetoMax": "800000000", "vetoWindowMs": 600000 }
 }

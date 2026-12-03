@@ -1,7 +1,7 @@
-/** A failure worth retrying: a network blip, a nonce race, an RPC timeout. */
-export class TransientError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "TransientError";
+/** The contract would reject this call. `reason` is its custom error name. */
+export class Refusal extends Error {
+  constructor(readonly reason: string) {
+    super(`the vault refused: ${reason}`);
+    this.name = "Refusal";
   }
 }

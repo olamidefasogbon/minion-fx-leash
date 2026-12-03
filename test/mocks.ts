@@ -1,7 +1,6 @@
-import { TransientError } from "../src/core/errors.js";
-import type { ApprovalDecision, Clock, ExecutionContext, Executor, Notifier, QuoteProvider, QuoteRequest, VetoDecision } from "../src/core/ports.js";
-import type { Action, Plan, Quote } from "../src/core/types.js";
-import { makeQuote, tokens } from "./fixtures.js";
+import { Refusal } from "../src/core/errors.js";
+import type { ChainPaymentState, Clock, Notifier, PaymentIntent, VaultPort } from "../src/core/ports.js";
+import type { Hex } from "../src/core/types.js";
 
 export class FixedClock implements Clock {
   constructor(public t: number) {}
@@ -13,63 +12,53 @@ export class FixedClock implements Clock {
   }
 }
 
-export class MockQuotes implements QuoteProvider {
-  public failing = false;
-  public rates: Record<string, bigint>;
-  constructor(private readonly clock: Clock, rates: Record<string, bigint>, private readonly source: string, private readonly ttlMs = 30_000) {
-    this.rates = { ...rates };
-  }
-  async getQuote(req: QuoteRequest): Promise<Quote> {
-    if (this.failing) throw new Error("quote provider is down");
-    const rate = this.rates[req.buyToken];
-    if (rate === undefined) throw new Error(`no rate for ${req.buyToken}`);
-    return makeQuote(req.sellToken, req.buyToken, req.amountIn, rate, this.clock.now(), this.source, this.ttlMs);
-  }
-}
-
-export class MockExecutor implements Executor {
-  public readonly calls: { action: Action; key: string; txHash: string }[] = [];
-  public paused: string | undefined;
-  public transientFailures = 0;
-  public hardFail = false;
+/** A stand-in for the contract: it decides the lane, and refuses a repeated id. */
+export class FakeVault implements VaultPort {
+  readonly states = new Map<string, ChainPaymentState>();
+  readonly sent: { fn: "propose" | "execute"; id: Hex; hash: Hex }[] = [];
+  readonly receipts = new Map<string, "success" | "reverted" | "pending">();
+  pauses = 0;
+  /** Errors thrown by the next writes, in order. */
+  failures: Error[] = [];
+  /** State a payment moves to when proposed. */
+  onPropose: (p: PaymentIntent) => ChainPaymentState = () => "executed";
+  /** When false, sent transactions stay unmined. */
+  mine = true;
   private n = 0;
-  private readonly byKey = new Map<string, string>();
-  async execute(action: Action, ctx: ExecutionContext) {
-    const done = this.byKey.get(ctx.idempotencyKey);
-    if (done) return { txHash: done };
-    if (this.hardFail) throw new Error("wallet rejected the transaction");
-    if (this.transientFailures > 0) {
-      this.transientFailures -= 1;
-      throw new TransientError("rpc timeout");
+
+  async state(p: PaymentIntent) {
+    return this.states.get(p.id) ?? "none";
+  }
+  async receipt(hash: Hex) {
+    return this.receipts.get(hash) ?? "pending";
+  }
+  private write(fn: "propose" | "execute", p: PaymentIntent, to: ChainPaymentState): Hex {
+    const failure = this.failures.shift();
+    if (failure) throw failure;
+    if (fn === "propose" && this.states.has(p.id)) throw new Refusal("DuplicatePayment");
+    const hash = `0x${fn}${++this.n}` as Hex;
+    this.sent.push({ fn, id: p.id, hash });
+    if (this.mine) {
+      this.states.set(p.id, to);
+      this.receipts.set(hash, "success");
     }
-    const txHash = `0xmock${String(++this.n).padStart(4, "0")}`;
-    this.byKey.set(ctx.idempotencyKey, txHash);
-    this.calls.push({ action, key: ctx.idempotencyKey, txHash });
-    return { txHash };
+    return hash;
   }
-  async pause(reason: string) {
-    this.paused = reason;
+  async propose(p: PaymentIntent) {
+    return this.write("propose", p, this.onPropose(p));
   }
-}
-
-export class ScriptedNotifier implements Notifier {
-  public readonly messages: string[] = [];
-  public vetoDecision: VetoDecision = "proceed";
-  public approvalDecision: ApprovalDecision = "approved";
-  public onWait?: () => void;
-  async info(_o: string, m: string) {
-    this.messages.push(m);
+  async execute(p: PaymentIntent) {
+    return this.write("execute", p, "executed");
   }
-  async announce(_o: string, _p: Plan, _w: number) {
-    this.messages.push("announce");
-    this.onWait?.();
-    return this.vetoDecision;
-  }
-  async requestApproval(_o: string, _p: Plan, _t: number) {
-    this.messages.push("approval-request");
-    this.onWait?.();
-    return this.approvalDecision;
+  async pause() {
+    this.pauses++;
+    return true;
   }
 }
 
-export { tokens };
+export class Messages implements Notifier {
+  readonly messages: string[] = [];
+  async info(_owner: string, message: string) {
+    this.messages.push(message);
+  }
+}
