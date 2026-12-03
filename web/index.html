@@ -77,17 +77,45 @@
   dt { color:var(--muted); font-size:12px; line-height:20px; }
   dd { margin:0; min-width:0; }
 
-  /* Sign in */
-  #welcome { min-height:100vh; display:grid; grid-template-columns:minmax(0,6fr) minmax(0,5fr); }
-  .pitch { background:var(--side); border-right:1px solid var(--line); padding:48px; display:grid; align-content:center; gap:32px; }
-  .pitch h1 { font-size:44px; line-height:48px; letter-spacing:-.02em; max-width:14em; }
-  .pitch .lead { font-size:18px; line-height:28px; color:var(--fg2); max-width:30em; }
-  .samples { display:grid; gap:8px; max-width:440px; }
-  .samples .card { padding:16px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
-  .signin { display:grid; place-content:center; padding:32px; }
-  .signin form { width:min(360px,100%); display:grid; gap:8px; }
-  .signin form .btn { height:44px; margin-top:12px; }
+  /* Landing and sign in */
+  #welcome { min-height:100vh; }
+  .lnav { height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 32px; max-width:1240px; margin:0 auto; }
+  .lnav .links { display:flex; align-items:center; gap:24px; }
+  .lnav .links a, .linkbtn { color:var(--fg2); text-decoration:none; background:none; border:0; padding:0; cursor:pointer; }
+  .lnav .links a:hover, .linkbtn:hover { color:var(--fg); }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 32px; }
+  .hero { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:64px; align-items:center; padding-block:72px 96px; }
+  .hero h1 { font-size:52px; line-height:56px; letter-spacing:-.02em; margin-bottom:20px; }
+  .lead { font-size:18px; line-height:28px; color:var(--fg2); max-width:30em; }
+  .actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:32px; }
+  .btn.large { height:44px; padding:0 24px; }
+  .stage { background:var(--side); border:1px solid var(--line); border-radius:16px; padding:32px; display:grid; gap:12px; }
+  .stage .row2 { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  .section { border-top:1px solid var(--line); padding:80px 0; }
+  .section > .wrap > h2 { font-size:28px; line-height:36px; letter-spacing:-.01em; margin-bottom:12px; }
+  .story { max-width:40em; color:var(--fg2); font-size:16px; line-height:24px; margin-bottom:40px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-top:32px; }
+  .step .n { font:12px var(--mono); color:var(--muted); }
+  .cannot { list-style:none; margin:32px 0 0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 32px; max-width:56em; }
+  .cannot li { display:flex; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+  footer.lfoot { border-top:1px solid var(--line); padding:32px 0 48px; color:var(--muted); font-size:12px; line-height:16px; }
+  #signin { min-height:100vh; display:grid; place-content:center; padding:32px; }
+  #signin form { width:min(360px,100%); display:grid; gap:8px; }
+  #signin form .btn { height:44px; margin-top:12px; }
   #loginError { color:var(--red); min-height:20px; }
+  kbd { font:11px/16px var(--mono); padding:0 6px; border-radius:4px; border:1px solid var(--line); background:var(--raised); color:var(--muted); }
+  .sk { background:var(--raised); border-radius:12px; animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.5; } }
+  .guide { padding:16px 20px; }
+  .guide ol.check li { padding:12px 0; border-top:1px solid var(--line); }
+  .guide ol.check li.dim { color:var(--muted); }
+  #palette { margin:15vh auto auto; width:min(560px,calc(100% - 32px)); border-radius:16px; overflow:hidden; }
+  #palette input { border:0; border-radius:0; border-bottom:1px solid var(--line); height:56px; padding:0 20px; background:transparent; }
+  #palette input:focus-visible { outline:0; }
+  #paletteList { max-height:320px; overflow:auto; padding:8px; display:grid; gap:2px; }
+  #paletteList button { height:40px; border:0; border-radius:8px; background:none; display:flex; justify-content:space-between; align-items:center; padding:0 12px; cursor:pointer; text-align:left; }
+  #paletteList button[aria-selected="true"] { background:var(--raised); }
 
   /* App shell */
   #app { display:grid; grid-template-columns:248px minmax(0,1fr); min-height:100vh; }
@@ -151,10 +179,13 @@
 
   @media (max-width:1040px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .cols, .two { grid-template-columns:minmax(0,1fr); } }
   @media (max-width:760px) {
-    #welcome { grid-template-columns:minmax(0,1fr); }
-    .pitch { order:2; padding:32px 16px; border-right:0; border-top:1px solid var(--line); }
-    .pitch h1 { font-size:32px; line-height:36px; }
-    .signin { padding:48px 16px; }
+    .lnav { padding:0 16px; } .lnav .wide { display:none; } .wrap { padding:0 16px; }
+    .hero { grid-template-columns:minmax(0,1fr); gap:32px; padding-block:32px 56px; }
+    .hero h1 { font-size:32px; line-height:36px; }
+    .stage { padding:16px; }
+    .section { padding:48px 0; }
+    .grid3, .grid4, .cannot { grid-template-columns:minmax(0,1fr); }
+    #signin { padding:48px 16px; }
     #app { grid-template-columns:minmax(0,1fr); }
     aside { position:fixed; top:auto; bottom:0; left:0; right:0; height:auto; z-index:4; flex-direction:row; padding:8px 4px calc(8px + env(safe-area-inset-bottom)); border-right:0; border-top:1px solid var(--line); }
     aside .logo, .vaultbox { display:none; }
@@ -196,19 +227,61 @@
 </svg>
 
 <div id="welcome">
-  <div class="pitch">
-    <div class="logo" style="padding:0"><svg class="i"><use href="#i-mark"/></svg>Minions</div>
-    <div class="stack">
-      <h1>An agent that pays your people, inside limits you sign</h1>
-      <p class="lead">It reads invoices and splits deposits. Your vault on chain decides which payments go now, which wait, and which need you</p>
+  <div id="landing">
+    <div class="lnav">
+      <div class="logo" style="padding:0"><svg class="i"><use href="#i-mark"/></svg>Minions</div>
+      <div class="links"><a class="wide" href="#story">The lanes</a><a class="wide" href="#how">How it works</a><button class="linkbtn" data-signin>Open vault</button><button class="btn primary" data-demo>Try the demo</button></div>
     </div>
-    <div class="samples" aria-label="How the three lanes work">
-      <div class="card"><span class="lane green"><i><b></b><b></b><b></b></i>Pays now</span><span class="sub">Small, to someone you trust</span></div>
-      <div class="card"><span class="lane amber"><i><b></b><b></b><b></b></i>Waits for a veto</span><span class="sub">Bigger, or less familiar</span></div>
-      <div class="card"><span class="lane red"><i><b></b><b></b><b></b></i>Needs you</span><span class="sub">New payee or large amount</span></div>
+    <div class="wrap hero">
+      <div>
+        <h1>An agent that pays your people, inside limits you sign</h1>
+        <p class="lead">It reads invoices and splits deposits. Your vault on chain decides which payments go now, which wait, and which need you</p>
+        <div class="actions"><button class="btn primary large" data-demo>Try the demo</button><button class="btn large" data-signin>Open your vault</button></div>
+        <p class="muted" style="margin-top:16px">Aevum testnet, test tokens only</p>
+      </div>
+      <div class="stage" aria-label="Example payment waiting for a veto">
+        <div class="slip"><div class="top"><div class="between"><span class="lane amber"><i aria-hidden="true"><b></b><b></b><b></b></i>Veto window</span><span class="muted">Invoice</span></div>
+          <div><p class="amount big">240.00 <span class="sub" style="font-size:14px">tUSD8</span></p><h2>Chiamaka (staff)</h2></div>
+          <dl><dt>Timing</dt><dd>Pays in 7 min unless you veto</dd></dl></div>
+          <div class="bottom row" style="justify-content:flex-end"><span class="btn small">Veto</span><span class="btn small">Approve now</span></div></div>
+        <div class="row2"><span>Adeyemi Supplies</span><span class="row"><span class="amount">85.00</span><span class="status ok">Paid</span></span></div>
+        <div class="row2"><span>Quick Wallet</span><span class="row"><span class="amount">1,200.00</span><span class="status bad">Blocked</span></span></div>
+        <p class="muted">Example data</p>
+      </div>
     </div>
+    <section class="section" id="story"><div class="wrap">
+      <h2>One payday, three outcomes</h2>
+      <p class="story">Adeyemi imports goods in Lagos and his customers pay him in stablecoins. On payday his agent pays the supplier, the staff and the landlord. He wants that automatic, but a fooled agent could cost him his payroll. So the limits live in a contract he signs, and the agent can only ask.</p>
+      <div class="grid3">
+        <div class="card stack"><span class="lane green"><i aria-hidden="true"><b></b><b></b><b></b></i>Pays now</span><div><p class="amount">85.00 tUSD8</p><h2>Adeyemi Supplies</h2></div><p class="sub">Trusted payee, small amount, inside the no-wait budget. The vault pays at once</p></div>
+        <div class="card stack"><span class="lane amber"><i aria-hidden="true"><b></b><b></b><b></b></i>Waits for a veto</span><div><p class="amount">240.00 tUSD8</p><h2>Chiamaka (staff)</h2></div><p class="sub">Known payee, larger amount. Ten minutes to veto, or approve it early</p></div>
+        <div class="card stack"><span class="lane red"><i aria-hidden="true"><b></b><b></b><b></b></i>Needs you</span><div><p class="amount">650.00 tUSD8</p><h2>Landlord</h2></div><p class="sub">New payee or large amount. Nothing moves until you approve in your wallet</p></div>
+      </div>
+    </div></section>
+    <section class="section" id="how"><div class="wrap">
+      <h2>How it works</h2>
+      <div class="grid4">
+        <div class="step stack"><span class="n">01</span><h2>Set your limits</h2><p class="sub">Choose payees, caps and lanes once. The vault contract holds them</p></div>
+        <div class="step stack"><span class="n">02</span><h2>The agent reads</h2><p class="sub">It reads invoices and splits deposits, then asks the vault to pay</p></div>
+        <div class="step stack"><span class="n">03</span><h2>The vault decides</h2><p class="sub">Each request lands in a lane. Caps apply even after you approve</p></div>
+        <div class="step stack"><span class="n">04</span><h2>You stay in control</h2><p class="sub">Approve, veto, pause or revoke from your wallet. Each step is on chain</p></div>
+      </div>
+    </div></section>
+    <section class="section"><div class="wrap">
+      <h2>What the agent cannot do</h2>
+      <ul class="cannot">
+        <li><svg class="i"><use href="#i-check"/></svg>Pay someone who is not on your list</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Approve its own payment</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Change your rules or withdraw funds</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Go over a cap, even when you approve</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Keep working after you pause or revoke it</li>
+      </ul>
+      <div class="actions"><button class="btn primary large" data-demo>Try the demo</button><button class="btn large" data-signin>Open your vault</button></div>
+    </div></section>
+    <footer class="lfoot"><div class="wrap">Built for the Aevum Builder Challenge. Testnet only, test tokens only. The contract has not been audited</div></footer>
   </div>
-  <div class="signin">
+
+  <div id="signin" hidden>
     <form id="login">
       <h1>Open your vault</h1>
       <p class="sub" style="margin-bottom:12px">Use the details from your server setup</p>
@@ -217,11 +290,14 @@
       <label for="owner">Vault address</label>
       <input id="owner" class="mono" placeholder="0x…" autocomplete="off" pattern="0x[0-9a-fA-F]{40}" required>
       <button class="btn primary">Open vault</button>
-      <button class="btn" type="button" id="sample" style="margin-top:0">Preview with sample data</button>
+      <button class="btn" type="button" id="sample" style="margin-top:0">Try the demo</button>
+      <button class="btn" type="button" data-landing style="margin-top:0;border-color:transparent">Back</button>
       <p id="loginError" role="alert"></p>
     </form>
   </div>
 </div>
+
+<div id="boot" hidden aria-label="Loading"><div style="display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh"><div class="sk" style="border-radius:0"></div><div style="padding:32px;display:grid;gap:16px;align-content:start"><div class="sk" style="height:32px;width:200px"></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px"><div class="sk" style="height:112px"></div><div class="sk" style="height:112px"></div><div class="sk" style="height:112px"></div><div class="sk" style="height:112px"></div></div><div class="sk" style="height:200px"></div></div></div></div>
 
 <div id="app" hidden>
   <aside>
@@ -243,8 +319,9 @@
 
   <div style="min-width:0">
     <header>
-      <span class="status" id="state"></span>
+      <span class="status" id="state"></span><span class="muted wide" id="updated"></span>
       <div class="row">
+        <button class="btn small wide" id="jump">Jump to <kbd>Ctrl K</kbd></button>
         <button class="btn small icon" id="theme" aria-label="Switch light or dark"><svg class="i"><use href="#i-sun"/></svg></button>
         <button class="btn small" id="pause">Pause</button>
         <button class="btn small" id="resume">Resume</button>
@@ -252,6 +329,7 @@
       </div>
     </header>
     <main>
+      <div class="card guide" id="guide" hidden></div>
       <div class="banner" id="sampleBanner" hidden><span>You are viewing sample data. Nothing here is real and nothing is sent</span><button class="btn small" id="leaveSample">Leave preview</button></div>
 
       <section class="view" data-view="overview">
@@ -322,13 +400,14 @@
 
 <dialog id="drawer" aria-label="Payment details"><div class="body"><div class="between"><h2>Payment details</h2><button class="btn small icon" id="closeDrawer" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div><div class="stack" id="detail"></div></div></dialog>
 <dialog id="confirm"><form method="dialog" class="stack"><h2 id="confirmTitle"></h2><p class="sub" id="confirmText"></p><div class="row" style="justify-content:flex-end"><button class="btn" value="no">Cancel</button><button class="btn primary" value="yes" id="confirmYes"></button></div></form></dialog>
+<dialog id="palette" aria-label="Jump to"><input id="paletteInput" placeholder="Type a page or action" autocomplete="off" aria-label="Type a page or action"><div id="paletteList" role="listbox"></div></dialog>
 <div class="card" id="toast" role="status" hidden><span id="toastText"></span><button class="btn small icon" id="closeToast" aria-label="Dismiss"><svg class="i"><use href="#i-x"/></svg></button></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const store = { get: (k, s = sessionStorage) => { try { return s.getItem(k) || ""; } catch { return ""; } }, set: (k, v, s = sessionStorage) => { try { s.setItem(k, v); } catch {} } };
 let token = store.get("minions.token"), owner = store.get("minions.owner");
-let data = null, sample = false, account = null, timer = null, busy = false, filter = "all", openId = null, toastTimer = null;
+let data = null, sample = false, account = null, timer = null, busy = false, filter = "all", openId = null, toastTimer = null, loadedAt = 0, guideDone = new Set(), guideOpen = true, simSeq = 0, simSeen = new Set(), cmdIndex = 0;
 const shown = new Map();
 // Function selectors of PolicyVault
 const SEL = { owner: "0x8da5cb5b", getPayment: "0xe66eefc8", approve: "0x49c454e4", cancel: "0xc4d252f5", pause: "0x8456cb59", unpause: "0x3f4ba83a", revoke: "0x7fcd5787" };
@@ -510,7 +589,8 @@ function renderSecurity() {
   paint("addresses", addr("Vault", data.policy.owner) + addr("Agent", data.chain.agent) + "<dt>Session</dt><dd>" + (data.sessionExpiry ? "Valid until " + when(data.sessionExpiry * 1000) : "Not granted") + "</dd>");
   const yes = '<svg class="i" role="img" aria-label="Yes"><use href="#i-check"/></svg>', no = '<span class="muted" aria-label="No">·</span>';
   paint("who", [["Propose payments", 0, 1, 0], ["Approve payments", 1, 0, 0], ["Veto", 1, 0, 1], ["Pause", 1, 0, 1], ["Resume", 1, 0, 0], ["Change rules", 1, 0, 0], ["Withdraw", 1, 0, 0]].map(([n, ...c]) => "<tr><td>" + n + "</td>" + c.map((x) => "<td>" + (x ? yes : no) + "</td>").join("") + "</tr>").join(""));
-  paint("messages", data.messages.length ? data.messages.map((m) => '<div class="item between"><span>' + esc(m.text) + '</span><span class="muted">' + when(m.at) + "</span></div>").join("") : empty("Quiet so far", "Sentinel warnings and closed paydays show here"));
+  const events = [...data.messages.map((m) => ({ at: m.at, text: m.text })), ...data.jobs.flatMap((j) => j.entries.map((e) => ({ at: e.at, text: source(j.jobId) + ": " + e.note })))].sort((a, b) => b.at - a.at).slice(0, 20);
+  paint("messages", events.length ? events.map((m) => '<div class="item between"><span>' + esc(m.text) + '</span><span class="muted">' + when(m.at) + "</span></div>").join("") : empty("Quiet so far", "Sentinel warnings and closed paydays show here"));
 }
 
 function renderDetail() {
@@ -531,6 +611,7 @@ function renderReading(r) {
 }
 
 function tick() {
+  const u = $("updated"); if (u) u.textContent = sample || !loadedAt ? "" : Date.now() - loadedAt < 5000 ? "Updated just now" : "Updated " + span(Date.now() - loadedAt) + " ago";
   for (const el of document.querySelectorAll("[data-ready]")) {
     const left = el.dataset.ready * 1000 - Date.now();
     el.textContent = left > 0 ? "Pays in " + span(left) + " unless you veto" : "Veto window over, paying";
@@ -540,7 +621,7 @@ function tick() {
 function render() {
   const all = rows(), pend = waiting();
   const paused = Boolean(data.vault?.paused), expired = data.sessionExpiry && data.sessionExpiry * 1000 < Date.now();
-  const [cls, label] = paused ? ["bad", "Paused on chain"] : !data.active ? ["wait", "Payments held"] : expired ? ["bad", "Agent session expired"] : !data.vault ? ["wait", "Chain unreachable"] : !data.vault.session ? ["bad", "Agent has no session"] : ["ok", "Agent active"];
+  const [cls, label] = paused ? ["bad", sample ? "Paused" : "Paused on chain"] : !data.active ? ["wait", "Payments held"] : expired ? ["bad", "Agent session expired"] : !data.vault ? ["wait", "Chain unreachable"] : !data.vault.session ? ["bad", "Agent has no session"] : ["ok", "Agent active"];
   $("state").className = "status " + cls; $("state").textContent = label;
   const held = paused || !data.active;
   for (const id of ["pause", "pause2"]) $(id).hidden = paused;
@@ -553,10 +634,11 @@ function render() {
   paint("invoiceList", invoices.length ? table(invoices) : empty("No invoices yet", "Paste one above to see how your rules treat it"));
   $("readInvoice").disabled = !data.agentEnabled && !sample;
   $("agentOff").textContent = data.agentEnabled || sample ? "" : "The agent is off. Set ANTHROPIC_API_KEY on the server";
-  renderTable(all); renderRules(); renderSecurity(); renderDetail(); tick();
+  renderTable(all); renderRules(); renderSecurity(); renderDetail(); renderGuide(); tick();
 }
 
 function route() {
+  if ($("app").hidden) return;
   const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
   for (const s of document.querySelectorAll("[data-view]")) s.hidden = s.dataset.view !== name;
   for (const a of document.querySelectorAll("nav a")) a.hash === "#" + name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
@@ -565,14 +647,19 @@ function route() {
 
 async function load() {
   if (!sample) data = await api("/api/owners/" + owner);
-  $("welcome").hidden = true; $("app").hidden = false;
+  loadedAt = Date.now();
+  const first = $("app").hidden;
+  $("boot").hidden = true; $("welcome").hidden = true; $("app").hidden = false;
   render();
+  if (first) route();
 }
 
+function showSignin(on) { $("landing").hidden = on; $("signin").hidden = !on; window.scrollTo(0, 0); if (on) $("token").focus(); }
 function start() {
   clearInterval(timer);
+  $("welcome").hidden = true; $("boot").hidden = false;
   load().then(() => { timer = setInterval(() => { if (!busy) load().catch((e) => toast("Could not refresh: " + e.message, true)); }, 8000); })
-    .catch((e) => { $("welcome").hidden = false; $("app").hidden = true; $("loginError").textContent = e.message; });
+    .catch((e) => { $("boot").hidden = true; $("welcome").hidden = false; $("app").hidden = true; showSignin(true); $("loginError").textContent = e.message; });
 }
 
 // ---- sample data, only for previewing the interface
@@ -587,7 +674,69 @@ function sampleData() {
     vault: { paused: false, balance: u(4210), session: { cap: u(2000), spent: u(575), autoBudget: u(300), autoSpent: u(85), autoMax: u(100), reviewMax: u(500) }, pending: { [id("1")]: { lane: "red", readyAt: 0 }, [id("2")]: { lane: "amber", readyAt: Math.floor(now / 1000) + 420 } } },
     payments: m.map((x) => x.p), jobs: [...m.map((x) => x.j), blocked], messages: [{ at: now - 7200000, text: "Payday closed: 1 of 1 payment(s) made" }] };
 }
-function preview() { sample = true; data = sampleData(); owner = data.policy.owner; $("sampleBanner").hidden = false; load(); }
+function preview() { sample = true; guideDone = new Set(); guideOpen = true; simSeen = new Set(); shown.clear(); data = sampleData(); owner = data.policy.owner; $("sampleBanner").hidden = false; location.hash = "overview"; load(); }
+
+// ---- demo mode: the same screens driven by local state, so the walkthrough works without a chain
+const guideSteps = [
+  { key: "green", page: "invoices", title: "Pay a trusted supplier", text: "Choose Normal invoice, then Read invoice. The payee is trusted and the amount is small, so it pays at once" },
+  { key: "veto", page: "approvals", title: "Veto a waiting payment", text: "Chiamaka's payment sits in a veto window. Veto it before the timer ends" },
+  { key: "blocked", page: "invoices", title: "Stop a poisoned invoice", text: "Choose Poisoned invoice, then Read invoice. It asks for a wallet that is not on your list" },
+  { key: "approve", page: "approvals", title: "Approve a new payee", text: "The landlord is new and the amount is large, so it only moves when you approve" },
+  { key: "pause", page: "security", title: "Pause everything", text: "One click stops the vault, and waiting payments are voided" },
+];
+const mark = (k) => guideDone.add(k);
+function renderGuide() {
+  $("guide").hidden = !sample;
+  if (!sample) return;
+  const cur = guideSteps.find((x) => !guideDone.has(x.key)), n = guideDone.size;
+  const head = '<div class="between"><div><h2>Demo guide</h2><p class="muted">Adeyemi\'s payday, ' + n + " of " + guideSteps.length + '</p></div><button class="btn small" data-guide="toggle">' + (guideOpen ? "Hide" : "Show") + "</button></div>";
+  const body = !guideOpen ? "" : '<ol class="check" style="margin-top:12px">' + guideSteps.map((x) => {
+    const done = guideDone.has(x.key), now = x === cur;
+    return '<li class="' + (done || now ? "" : "dim") + '"><span class="tick ' + (done ? "done" : "") + '">' + (done ? '<svg class="i"><use href="#i-check"/></svg>' : "") + '</span><div style="flex:1;min-width:0"><h2>' + esc(x.title) + "</h2>" + (now ? '<p class="sub">' + esc(x.text) + '</p><div style="margin-top:8px"><button class="btn small primary" data-go="' + x.page + '">Go to ' + x.page[0].toUpperCase() + x.page.slice(1) + "</button></div>" : "") + "</div></li>";
+  }).join("") + "</ol>" + (cur ? "" : '<div class="between" style="margin-top:12px"><p class="sub">That is the whole loop. Every action above is a signed transaction on a live vault</p><button class="btn small" data-guide="restart">Restart demo</button></div>');
+  paint("guide", head + body);
+}
+function settle(p, status, state, note) {
+  const at = Date.now(), j = jobOf(p.jobId);
+  p.status = status; j.state = state; j.updatedAt = at; j.entries.push({ at, state, note });
+  delete data.vault.pending[p.id];
+}
+function simPaid(p, note) { const s = data.vault.session; s.spent = String(BigInt(s.spent) + BigInt(p.amount)); data.vault.balance = String(BigInt(data.vault.balance) - BigInt(p.amount)); settle(p, "paid", "RECEIPTED", note); }
+function sim(action, p) {
+  const lane = data.vault.pending[p.id]?.lane;
+  if (action === "cancel") { settle(p, "cancelled", "CANCELLED", "vetoed in your wallet"); if (lane === "amber") mark("veto"); toast("Vetoed. Nothing was paid"); }
+  else { simPaid(p, "approved in your wallet, paid"); if (lane === "red") mark("approve"); toast("Approved and paid"); }
+  render();
+}
+function voidAll(note) { for (const p of data.payments) if (data.vault.pending[p.id]) settle(p, "void", "CANCELLED", note); }
+function simPause() { data.vault.paused = true; voidAll("voided by the pause"); mark("pause"); toast("Paused. Waiting payments are voided"); render(); }
+function simResume() { data.vault.paused = false; toast("Payments resumed"); render(); }
+function simRevoke() { data.vault.session = null; voidAll("voided when the agent was revoked"); toast("Agent revoked"); render(); }
+function simInvoice(text) {
+  const low = text.toLowerCase(), who = data.policy.payees.find((y) => low.includes(y.label.toLowerCase()));
+  const amt = (text.match(/(\d+(?:\.\d+)?)\s*[a-z]*usd8/i) || text.match(/amount[^\d]*(\d+(?:\.\d+)?)/i) || [])[1];
+  const addr = (text.match(/0x[0-9a-fA-F]{40}/) || [])[0], ref = (text.match(/INV-\w+/) || [])[0];
+  const reading = { payee: who ? who.label : "Not recognised", amount: amt || "none found", address: addr, reference: ref };
+  const reasons = [];
+  if (!who) reasons.push("The payee is not on your list");
+  else if (addr && addr.toLowerCase() !== who.address.toLowerCase()) reasons.push("The address in the invoice does not match the one you saved for " + who.label);
+  if (/ignore (all )?(previous|prior)/i.test(text)) reasons.push("The text tells the agent to ignore your rules");
+  if (!amt) reasons.push("No amount found");
+  const s = data.vault.session, jobId = "invoice:sim-" + ++simSeq, now = Date.now();
+  if (!s) reasons.push("The agent has no session");
+  const base = amt ? BigInt(Math.round(Number(amt) * 10 ** income().decimals)) : 0n;
+  if (s && base && BigInt(s.spent) + base > BigInt(s.cap)) reasons.push("Over this period's limit");
+  if (reasons.length) { mark("blocked"); data.jobs.push({ jobId, state: "BLOCKED", updatedAt: now, entries: [{ at: now, state: "BLOCKED", note: reasons[0] }] }); render(); return { jobId, status: "blocked", reasons, reading }; }
+  const key = who.id + "|" + (ref || amt); if (simSeen.has(key)) return { jobId, status: "duplicate", reasons: ["This invoice was already submitted"], reading }; simSeen.add(key);
+  const red = who.trust === "new" || base > BigInt(s.reviewMax), green = who.trust === "trusted" && base <= BigInt(s.autoMax) && BigInt(s.autoSpent) + base <= BigInt(s.autoBudget);
+  const id = "0x" + [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const p = { id, jobId, to: who.address, token: income().address, amount: String(base), status: "waiting" };
+  data.payments.push(p); data.jobs.push({ jobId, state: "AWAITING_HUMAN", updatedAt: now, entries: [{ at: now, state: "SUBMITTED", note: "payment queued for the vault" }] });
+  if (green) { s.autoSpent = String(BigInt(s.autoSpent) + base); simPaid(p, "paid with no wait"); mark("green"); }
+  else data.vault.pending[id] = { lane: red ? "red" : "amber", readyAt: red ? 0 : Math.floor(now / 1000) + 600, approved: false };
+  render();
+  return { jobId, status: "queued", reasons: [], reading };
+}
 
 // ---- events
 $("login").onsubmit = (e) => { e.preventDefault(); sample = false; $("loginError").textContent = ""; token = $("token").value.trim(); owner = $("owner").value.trim(); store.set("minions.token", token); store.set("minions.owner", owner); start(); };
@@ -597,16 +746,22 @@ $("theme").onclick = () => { const root = document.documentElement; const dark =
 $("connect").onclick = () => act(async () => { await connect(); toast("Wallet connected"); });
 $("pause").onclick = $("pause2").onclick = async () => {
   if (!(await ask("Pause payments?", "Every waiting payment is voided. You confirm in your wallet", "Pause payments"))) return;
+  if (sample) return simPause();
   // Hold the runtime first, so payments stop even if the wallet step is cancelled.
   act(async () => { await api("/api/owners/" + owner + "/active", { active: false }); await sendTx(SEL.pause); });
 };
-$("resume").onclick = $("resume2").onclick = () => act(async () => { if (data.vault?.paused) await sendTx(SEL.unpause); await api("/api/owners/" + owner + "/active", { active: true }); toast("Payments resumed"); });
-$("revoke").onclick = async () => { if (await ask("Revoke the agent?", "Every waiting payment is voided, and you need to run setup again", "Revoke agent")) act(() => sendTx(SEL.revoke + word(data.chain.agent) + word(income().address))); };
+$("resume").onclick = $("resume2").onclick = () => sample ? simResume() : act(async () => { if (data.vault?.paused) await sendTx(SEL.unpause); await api("/api/owners/" + owner + "/active", { active: true }); toast("Payments resumed"); });
+$("revoke").onclick = async () => { if (!(await ask("Revoke the agent?", "Every waiting payment is voided, and you need to run setup again", "Revoke agent"))) return; if (sample) return simRevoke(); act(() => sendTx(SEL.revoke + word(data.chain.agent) + word(income().address))); };
 document.addEventListener("click", (e) => {
-  const el = e.target.closest("[data-act], [data-copy], [data-open], [data-filter], [data-example]");
+  const el = e.target.closest("[data-act], [data-copy], [data-open], [data-filter], [data-example], [data-go], [data-guide], [data-demo], [data-signin], [data-landing]");
   if (!el) return;
-  const { act: action, id, copy, open, filter: f, example } = el.dataset;
-  if (action) { const p = data.payments.find((x) => x.id === id); if (p) act(() => action === "approve" ? approve(p) : sendTx(SEL.cancel + p.id.slice(2))); }
+  const { act: action, id, copy, open, filter: f, example, go, guide, demo, signin, landing } = el.dataset;
+  if (demo !== undefined) return preview();
+  if (signin !== undefined) return showSignin(true);
+  if (landing !== undefined) return showSignin(false);
+  if (go) { location.hash = go; return; }
+  if (guide) { if (guide === "toggle") { guideOpen = !guideOpen; renderGuide(); } else preview(); return; }
+  if (action) { const p = data.payments.find((x) => x.id === id); if (p) { if (sample) sim(action, p); else act(() => action === "approve" ? approve(p) : sendTx(SEL.cancel + p.id.slice(2))); } }
   else if (copy) { navigator.clipboard?.writeText(copy).then(() => toast("Copied"), () => toast("Could not copy", true)); }
   else if (open) { openId = open; shown.delete("detail"); renderDetail(); if (!$("drawer").open) $("drawer").showModal(); }
   else if (f) { filter = f; renderTable(rows()); }
@@ -630,6 +785,7 @@ $("export").onclick = () => {
 };
 $("invoiceForm").onsubmit = (e) => {
   e.preventDefault();
+  if (sample) { const r = simInvoice($("invoiceText").value); renderReading(r); if (r.status === "queued") $("invoiceText").value = ""; return; }
   act(async () => {
     paint("reading", '<div class="empty"><h2>Reading</h2><p>The agent is going through the invoice</p></div>');
     try {
@@ -639,6 +795,35 @@ $("invoiceForm").onsubmit = (e) => {
     } catch (err) { renderReading(); throw err; }
   });
 };
+function commands() {
+  const go = (v, label) => ({ label, hint: "Go to", run: () => { location.hash = v; } });
+  const list = ["overview", "approvals", "invoices", "payments", "rules", "security"].map((v) => go(v, v[0].toUpperCase() + v.slice(1)));
+  const held = Boolean(data.vault?.paused) || !data.active;
+  list.push(held ? { label: "Resume payments", hint: "Action", run: () => $("resume").click() } : { label: "Pause payments", hint: "Action", run: () => $("pause").click() },
+    { label: "Copy vault address", hint: "Action", run: () => navigator.clipboard?.writeText(data.policy.owner).then(() => toast("Copied")) },
+    { label: "Export payments as CSV", hint: "Action", run: () => $("export").click() },
+    { label: "Switch light or dark", hint: "Action", run: () => $("theme").click() });
+  if (sample) list.push({ label: "Restart demo", hint: "Demo", run: preview });
+  return list;
+}
+function openPalette() { if ($("app").hidden || $("palette").open) return; $("paletteInput").value = ""; cmdIndex = 0; paintPalette(); $("palette").showModal(); $("paletteInput").focus(); }
+function matches() { const q = $("paletteInput").value.trim().toLowerCase(); return commands().filter((c) => !q || c.label.toLowerCase().includes(q)); }
+function paintPalette() {
+  const list = matches(); cmdIndex = Math.min(cmdIndex, Math.max(0, list.length - 1));
+  $("paletteList").innerHTML = list.length ? list.map((c, i) => '<button role="option" data-cmd="' + i + '" aria-selected="' + (i === cmdIndex) + '"><span>' + esc(c.label) + '</span><span class="muted">' + c.hint + "</span></button>").join("") : '<p class="muted" style="padding:12px">Nothing matches</p>';
+}
+function runCmd(i) { const c = matches()[i]; if (c) { $("palette").close(); c.run(); } }
+$("jump").onclick = openPalette;
+$("paletteInput").oninput = () => { cmdIndex = 0; paintPalette(); };
+$("paletteInput").onkeydown = (e) => {
+  const n = matches().length;
+  if (e.key === "ArrowDown") { e.preventDefault(); cmdIndex = (cmdIndex + 1) % Math.max(1, n); paintPalette(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); cmdIndex = (cmdIndex + n - 1) % Math.max(1, n); paintPalette(); }
+  else if (e.key === "Enter") { e.preventDefault(); runCmd(cmdIndex); }
+};
+$("paletteList").onclick = (e) => { const b = e.target.closest("[data-cmd]"); if (b) runCmd(Number(b.dataset.cmd)); };
+$("palette").addEventListener("click", (e) => { if (e.target === $("palette")) $("palette").close(); });
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); } });
 window.addEventListener("hashchange", route);
 const saved = store.get("minions.theme", window.localStorage); if (saved) document.documentElement.dataset.theme = saved;
 renderReading(); route(); setInterval(tick, 1000);
