@@ -65,7 +65,7 @@ Needs Node 22.13 or newer and [Foundry](https://getfoundry.sh) to build and test
 | Runtime, settlement, invoice checks | Tests pass against a fake vault |
 | viem chain code and command scripts | **Not yet type-checked against viem or run on a chain** |
 | Invoice agent model call | **Not yet run against the live API** |
-| Dashboard | Six pages (overview, approvals, invoices, payments, rules, security) with a sample-data preview. Exercised with a mock server and a mock wallet, not a real chain |
+| Dashboard | Landing page, six app pages, a working demo mode on sample data (Adeyemi persona, guided steps) and a Ctrl+K palette. Exercised with a mock server and a mock wallet, not a real chain |
 | Aevum chain id, RPC, explorer, tUSD8 address | Set from the starter kit |
 
 ## Known limits
