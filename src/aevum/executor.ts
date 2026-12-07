@@ -16,7 +16,7 @@ export function viemVault(vault: Address, publicClient: PublicClient, agent: Wal
   const send = async (client: WalletClient, functionName: "propose" | "execute" | "pause", args: readonly unknown[]): Promise<Hex> => {
     try {
       const { request } = await publicClient.simulateContract({ address: vault, abi: vaultAbi, functionName, args, account: client.account } as never);
-      return await client.writeContract(request as never);
+      return await client.writeContract({ ...(request as object), type: "legacy" } as never);
     } catch (err) {
       const reverted = err instanceof BaseError ? err.walk((e) => e instanceof ContractFunctionRevertedError) : null;
       if (reverted instanceof ContractFunctionRevertedError) throw new Refusal(reverted.data?.errorName ?? reverted.reason ?? "reverted");

@@ -2,6 +2,7 @@ import { createPublicClient, createWalletClient, defineChain, erc20Abi, http, pa
 import { privateKeyToAccount } from "viem/accounts";
 import { TokenRegistry, type TokenInfo } from "../core/tokens.js";
 import type { Address, Deposit } from "../core/types.js";
+import { blockRanges } from "../core/ranges.js";
 import type { Env } from "./config.js";
 
 export function makeChain(env: Pick<Env, "CHAIN_ID" | "RPC_URL" | "NATIVE_SYMBOL" | "EXPLORER_URL">): Chain {
@@ -39,7 +40,9 @@ const TRANSFER = parseAbiItem("event Transfer(address indexed from, address inde
 /** Transfers of `token` into the vault between two blocks. Idempotency comes from Deposit.id. */
 export async function fetchDeposits(client: PublicClient, args: { token: TokenInfo; owner: Address; fromBlock: bigint; toBlock: bigint }): Promise<Deposit[]> {
   if (args.toBlock < args.fromBlock) return [];
-  const logs = await client.getLogs({ address: args.token.address, event: TRANSFER, args: { to: args.owner }, fromBlock: args.fromBlock, toBlock: args.toBlock });
+  const page = (fromBlock: bigint, toBlock: bigint) => client.getLogs({ address: args.token.address, event: TRANSFER, args: { to: args.owner }, fromBlock, toBlock });
+  const logs: Awaited<ReturnType<typeof page>> = [];
+  for (const [a, b] of blockRanges(args.fromBlock, args.toBlock, 1000n)) logs.push(...(await page(a, b)));
   const out: Deposit[] = [];
   const times = new Map<bigint, number>();
   for (const log of logs) {

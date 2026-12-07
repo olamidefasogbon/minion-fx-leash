@@ -16,7 +16,7 @@ async function main() {
     for (const t of (await resolveTokens(publicClient, configuredTokens(env))).list()) calls.push({ functionName: "revokeSession", args: [agent, t.address] });
   }
   for (const c of calls) {
-    const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, ...c } as never);
+    const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, ...c, type: "legacy" } as never);
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
     console.log(`${c.functionName} ${receipt.status}: ${hash}`);
   }

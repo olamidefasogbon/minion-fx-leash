@@ -45,7 +45,7 @@ async function main() {
     if (!ok) failures++;
     console.log(`${ok ? "blocked" : "UNEXPECTED"}: ${a.name} -> ${got}${ok ? "" : ` (expected ${a.expect})`}`);
     if (send && ok) {
-      const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, functionName: a.functionName, args: a.args, gas: 300_000n } as never);
+      const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, functionName: a.functionName, args: a.args, gas: 300_000n, type: "legacy" } as never);
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       console.log(`   on-chain evidence: ${hash} status=${receipt.status}`);
     }
