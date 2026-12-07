@@ -31,7 +31,7 @@ async function main() {
   const token = tokens.get(policy.incomeToken);
 
   const send = async (functionName: string, args: unknown[]) => {
-    const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, functionName, args } as never);
+    const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, functionName, args, type: "legacy" } as never);
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
     if (receipt.status !== "success") throw new Error(`${functionName} reverted: ${hash}`);
     console.log(`  ${functionName} ${hash}`);

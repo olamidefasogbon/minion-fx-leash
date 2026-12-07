@@ -3,17 +3,59 @@
   "owner": "0xYOUR_POLICY_VAULT_ADDRESS",
   "incomeToken": "tUSD8",
   "expiresAt": 1893456000000,
-  "minDeposit": "1000000",
+  "minDeposit": "100000",
   "splits": [
-    { "id": "keep", "kind": "keep", "bps": 3000 },
-    { "id": "supplier", "kind": "pay", "bps": 4000, "payeeId": "supplier" },
-    { "id": "staff", "kind": "pay", "bps": 3000, "payeeId": "staff" }
+    {
+      "id": "keep",
+      "kind": "keep",
+      "bps": 3000
+    },
+    {
+      "id": "supplier",
+      "kind": "pay",
+      "bps": 4000,
+      "payeeId": "supplier"
+    },
+    {
+      "id": "staff",
+      "kind": "pay",
+      "bps": 3000,
+      "payeeId": "staff"
+    }
   ],
   "payees": [
-    { "id": "supplier", "label": "Supplier", "address": "0x0000000000000000000000000000000000000001", "trust": "trusted" },
-    { "id": "staff", "label": "Staff", "address": "0x0000000000000000000000000000000000000002", "trust": "approved" }
+    {
+      "id": "supplier",
+      "label": "Supplier",
+      "address": "0x0000000000000000000000000000000000000001",
+      "trust": "trusted"
+    },
+    {
+      "id": "staff",
+      "label": "Staff",
+      "address": "0x0000000000000000000000000000000000000002",
+      "trust": "approved"
+    },
+    {
+      "id": "landlord",
+      "label": "Landlord",
+      "address": "0x0000000000000000000000000000000000000003",
+      "trust": "new"
+    }
   ],
-  "rate": { "maxSlippageBps": 50, "maxQuoteDeviationBps": 100, "maxQuoteAgeMs": 60000 },
-  "caps": { "perJob": "1000000000", "perDay": "2000000000" },
-  "lanes": { "autoMax": "100000000", "autoBudget": "300000000", "vetoMax": "800000000", "vetoWindowMs": 600000 }
+  "rate": {
+    "maxSlippageBps": 50,
+    "maxQuoteDeviationBps": 100,
+    "maxQuoteAgeMs": 60000
+  },
+  "caps": {
+    "perJob": "2000000",
+    "perDay": "5000000"
+  },
+  "lanes": {
+    "autoMax": "500000",
+    "autoBudget": "1500000",
+    "vetoMax": "2000000",
+    "vetoWindowMs": 60000
+  }
 }

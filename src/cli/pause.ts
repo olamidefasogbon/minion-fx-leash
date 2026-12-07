@@ -9,7 +9,7 @@ async function main() {
   const key = (process.env.PAUSE_PRIVATE_KEY ?? env.GUARDIAN_PRIVATE_KEY) as `0x${string}` | undefined;
   if (!vault || !key) throw new Error("usage: npm run guardian:pause -- <vault address> (needs GUARDIAN_PRIVATE_KEY or PAUSE_PRIVATE_KEY)");
   const { publicClient, walletClient } = makeClients(env, key);
-  const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, functionName: "pause" } as never);
+  const hash = await walletClient.writeContract({ address: vault, abi: vaultAbi, functionName: "pause", type: "legacy" } as never);
   await publicClient.waitForTransactionReceipt({ hash });
   console.log(`paused ${vault}: ${hash}`);
 }

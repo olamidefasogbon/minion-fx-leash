@@ -16,7 +16,7 @@ async function main() {
   if (!existsSync(built)) throw new Error("run `forge build` first (the contract is compiled from source)");
   const artifact = JSON.parse(readFileSync(built, "utf8")) as { abi: never; bytecode: { object: `0x${string}` } };
   const guardian = process.env.GUARDIAN_ADDRESS ?? (env.GUARDIAN_PRIVATE_KEY ? makeClients(env, env.GUARDIAN_PRIVATE_KEY as `0x${string}`).account.address : "0x0000000000000000000000000000000000000000");
-  const hash = await walletClient.deployContract({ abi: artifact.abi, bytecode: artifact.bytecode.object, args: [account.address, guardian] } as never);
+  const hash = await walletClient.deployContract({ abi: artifact.abi, bytecode: artifact.bytecode.object, args: [account.address, guardian], type: "legacy" } as never);
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   console.log(`PolicyVault deployed at ${receipt.contractAddress}\n  owner:    ${account.address}\n  guardian: ${guardian}\n  tx:       ${hash}`);
 }
